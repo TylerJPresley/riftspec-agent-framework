@@ -1,0 +1,37 @@
+# Session & runtime state (local, not portable)
+sessions/
+session-index/
+logs/
+.kiro/
+cloud-cache/
+workspace-roots/
+
+# Local app/UI state
+settings/feed_state.json
+settings/survey_state.json
+settings/*.lock
+
+# Potential secrets — never commit
+settings/mcp.json
+**/mcp.json
+.env
+*.env
+*token*
+*credential*
+*.key
+*.pem
+
+# OS cruft
+.DS_Store
+**/.DS_Store
+
+# Local safety copies (not part of the standard)
+backups/
+*.bak
+
+# Agent working notes, scratch and backups (see skills/riftspec-lifecycle/references/structure.md)
+_internal/
+
+# Per-session identity and lease state (local)
+identities/
+session-leases/

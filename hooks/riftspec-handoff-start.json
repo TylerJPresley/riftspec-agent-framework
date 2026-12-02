@@ -1,0 +1,6 @@
+{ "version": "v1", "hooks": [ {
+  "name": "riftspec-handoff-start",
+  "description": "Add _internal/handoff.md to context when a session starts",
+  "trigger": "SessionStart",
+  "action": { "type": "command", "command": "node ~/.kiro/skills/riftspec-lifecycle/scripts/hook-helper.mjs handoff" },
+  "timeout": 10 } ] }
