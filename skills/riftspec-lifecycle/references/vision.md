@@ -1,7 +1,7 @@
 # Vision: The Agent Guidance Repository (`~/.agents`)
 
-Version: 0.2.0
-Embedded Riftspec Blueprints: 0.1.0
+Version: 0.3.0
+Embedded Riftspec Blueprints: 0.2.0
 
 Intent: provide one portable, harness-agnostic development and project-handling framework that governs every coding agent through progressive disclosure, disk artifacts, and mechanical verification.
 Applies: every harness, agent, skill, steering rule, and project workflow connected to `~/.agents`.

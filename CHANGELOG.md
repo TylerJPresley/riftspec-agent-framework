@@ -2,6 +2,11 @@
 
 This changelog records releases of Riftspec Agent Framework. The `Version:` and `Embedded Riftspec Blueprints:` lines of `skills/riftspec-lifecycle/references/vision.md` are the single source of the framework version and the embedded `riftspec-blueprints` version, and the owner chooses release tags.
 
+## 0.3.0
+
+- Upgraded embedded `riftspec-blueprints` skill to `0.2.0` (`export` single-file concat subcommand + prose-first `PUBLISH` workflow, `riftspec-blueprints-publish-inventory.mjs`, and `riftspec-blueprints-publish-lint.mjs`).
+- Wired Riftspec Blueprints `export` and `publish` workflows into Ring 1 Mandatory Read Gates (`templates/AGENTS.md`), `riftspec-documenter` across all harnesses, and `README.md`.
+
 ## 0.2.0
 
 - Added enforced plan scope-diff checks (`Scope:` and seam `Files:`) and opt-in compliance verdict checks (`Compliance: required`) in `verify-plan.mjs`.

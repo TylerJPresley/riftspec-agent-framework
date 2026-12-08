@@ -2,7 +2,7 @@
 
 **AI agents:** start with [AGENTS.md](AGENTS.md) for commands, project map and rules.
 
-Version: `0.2.0` · License: [MIT](LICENSE) · Website: <https://riftspec.com>
+Version: `0.3.0` · License: [MIT](LICENSE) · Website: <https://riftspec.com>
 
 Harness-agnostic framework for AI coding agents—3-ring progressive context, living blueprints, specialist subagents, and deterministic verification gates.
 
@@ -69,7 +69,7 @@ Every project's specification lives in `docs/blueprints/` across three zoom laye
 - **Layer 2: Structure (`rsb-structure.md`)** — How the system divides into parts, seams between parts, and scenario paths that realize Vision IDs.
 - **Layer 3: Detail (`rsb-detail-<part>.md`)** — Rules, concepts/states, limits, and construction for a single part.
 
-Unknowns are explicitly marked `Not supplied:`—agents are forbidden from guessing them and instead interview the Owner in structured discovery rounds. When any requirement changes, `riftspec-blueprints-lint.mjs --impact <id>` mechanically identifies every downstream path and rule that must be revisited.
+Unknowns are explicitly marked `Not supplied:`—agents are forbidden from guessing them and instead interview the Owner in structured discovery rounds. When any requirement changes, `riftspec-blueprints-lint.mjs --impact <id>` mechanically identifies every downstream path and rule that must be revisited. To bundle a multi-file stack into one blueprint document preserving IDs, run `riftspec-blueprints.mjs export`; to publish a blueprint (and any supporting references) as prose-first publication Markdown ready for Word or Google Docs, run the `PUBLISH` workflow (`riftspec-blueprints-publish-inventory.mjs` + `riftspec-blueprints-publish-lint.mjs`).
 
 ### 3. The Single Evidence-Gated Development Loop
 
@@ -165,7 +165,7 @@ node scripts/distribute.mjs --yes
 Unchecking a previously deployed harness (or passing `--remove ~/.config/my-agent`) automatically reads its `.riftspec-manifest.json` and cleanly uninstalls only the Riftspec-managed files while leaving your other configs, MCP servers, and runtime state untouched.
 
 > [!NOTE]
-> **Embedded `riftspec-blueprints` Skill (`v0.1.0`):** This repository ships with [`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md) `0.1.0` embedded out of the box. If you maintain a local checkout of the standalone [`riftspec-blueprints`](https://github.com/TylerJPresley/riftspec-blueprints) repository, `node scripts/distribute.mjs` automatically syncs from `../riftspec-blueprints/skills/riftspec-blueprints` (or `RIFTSPEC_BP_SOURCE`), or you can sync manually with:
+> **Embedded `riftspec-blueprints` Skill (`v0.2.0`):** This repository ships with [`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md) `0.2.0` embedded out of the box. If you maintain a local checkout of the standalone [`riftspec-blueprints`](https://github.com/TylerJPresley/riftspec-blueprints) repository, `node scripts/distribute.mjs` automatically syncs from `../riftspec-blueprints/skills/riftspec-blueprints` (or `RIFTSPEC_BP_SOURCE`), or you can sync manually with:
 > `node scripts/sync-skill.mjs <path-to-riftspec-blueprints>/skills/riftspec-blueprints --target ./skills`
 
 ## Usage
