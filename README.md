@@ -18,6 +18,7 @@ Harness-agnostic framework for AI coding agents—3-ring progressive context, li
 - [Supported Tools & Native Layouts](#supported-tools--native-layouts)
 - [Install](#install)
 - [Usage](#usage)
+- [Custom Policies & Team Governance](#custom-policies--team-governance)
 - [Core Documentation](#core-documentation)
 - [High-Signal Skills](#high-signal-skills)
 - [Quality Gate](#quality-gate)
@@ -193,9 +194,63 @@ node ~/.claude/skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs d
 node ~/.claude/skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs --impact vision-3.1 docs/blueprints
 ```
 
+## Custom Policies & Team Governance
+
+Add organization-specific RFCs, compliance policies, custom org skills, org MCP servers, isolated git worktrees, enforced feature scope, and human-in-the-loop PR approval **without forking the framework**.
+
+### 1. Declaring Governing Policies in `AGENTS.md`
+
+Never stuff multi-page RFCs or compliance handbooks into always-on Ring 1 guidance (`templates/AGENTS.md`). Instead, add a `## Governing Policies` section to the target project's root `AGENTS.md`:
+
+```markdown
+## Governing Policies
+
+Compliance: required
+- API contract rules: `docs/rfcs/rfc-014-api-versioning.md`
+- Organization security & logging baseline: skill `acme-standards`
+- Live compliance lookup: MCP `@acme-policy-mcp`
+```
+
+- **Stages 1–2 (`riftspec-architect` & `riftspec-planner`):** Read the listed policies up front and pin applicable clauses in the blueprint and plan before coding begins.
+- **Stage 4 (`riftspec-compliance-reviewer`):** Runs blind in fresh context against `AGENTS.md`'s policy pointers and `git diff <base>..HEAD`, writing `_internal/plans/<slug>.compliance.md` with first line `PASS`, `FAIL`, or `ESCALATE` (citing exact `Policy/RFC §clause` and `file:line`).
+- **Mechanical Close-Out Gate:** When `Compliance: required` is present in `AGENTS.md`, `verify-plan.mjs --require-review` automatically fails unless `_internal/plans/<slug>.compliance.md` exists and starts with `PASS` (or enforce manually with `--require-compliance`).
+- **Fail-Closed on Missing MCPs:** If a mandatory org MCP or policy source is unavailable to `riftspec-compliance-reviewer`, it returns `ESCALATE` instead of passing silently.
+
+### 2. Packaging Shared Org Policies as a Skill
+
+To share RFCs and engineering standards across repositories without copying files into each repo:
+
+1. Create a standalone skill directory (e.g., `acme-standards/`) with a `SKILL.md` frontmatter (`name: acme-standards`) and `references/*.md` chapters.
+2. Place it in your harness's skills directory alongside Riftspec's skills (e.g., `~/.claude/skills/acme-standards/`, `~/.kiro/skills/acme-standards/`, `~/.pi/agent/skills/acme-standards/`).
+3. Reference it by name in each repository's `AGENTS.md` under `## Governing Policies`.
+
+`scripts/distribute.mjs` only manages `riftspec-*` prefixes and its fenced `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` block—your custom org skills and any custom rules placed *above* the Riftspec block stay untouched across upgrades.
+
+### 3. Attaching Org MCP Servers Without Forking (`extraTools`)
+
+To grant `riftspec-compliance-reviewer` (or any specialist, or `"*"` for all specialists) access to an organization's MCP server so upgrades never wipe out your binding, add an `extraTools` map to `~/.agents/.riftspec-targets.json`:
+
+```json
+{
+  "selected": ["kiro", "claude", "pi", "qwen"],
+  "custom": [],
+  "extraTools": {
+    "riftspec-compliance-reviewer": ["@acme-policy-mcp"],
+    "riftspec-security-reviewer": ["@acme-vuln-mcp"]
+  }
+}
+```
+
+Then run `node scripts/distribute.mjs --yes && node scripts/distribute.mjs --check`. `distribute.mjs` merges `extraTools` natively into each harness format (Kiro JSON, Claude/Pi/OpenCode frontmatter, Qwen YAML) and preserves them on every future upgrade.
+
+### 4. Enforced Feature Scope, Isolated Worktrees & Human PR Gates
+
+- **Enforced One-Feature Scope (`Scope:` + seam `Files:`):** Declare `Branch: feature/<slug>`, `Scope: src/billing/**, tests/billing.test.mjs`, and `Changelog:` in `_internal/plans/<slug>.md`. `verify-plan.mjs` verifies both `branch-sync` and `scope-sync` against the real git diff and working tree (allowing `CHANGELOG.md` unless `Changelog: none`).
+- **Isolated Git Worktrees (`Worktrees: recommended | required | off` in `CONTRIBUTING.md`):** Defaults to `recommended` for Planned Work using a sibling directory (`git worktree add ../<repo>-wt-<slug> -b feature/<slug>`). Set `Worktrees: required` to make worktree isolation mandatory.
+- **Human-in-the-Loop PR Merges (`Merge: local | pr-required` in `CONTRIBUTING.md`):** Defaults to `local` (solo squash-merge). Set `Merge: pr-required` so agents push `feature/<slug>`, open a PR with plan/review/compliance evidence, and stop for human merge approval.
+
 ## Core Documentation
 
-- **[`docs/custom-policies.md`](docs/custom-policies.md)** — How to wire organization RFCs, custom policy skills, upgrade-safe org MCP servers (`extraTools`), enforced feature scope, isolated git worktrees, and human-in-the-loop PR approval (`Merge: pr-required`).
 - **[`skills/riftspec-lifecycle/references/vision.md`](skills/riftspec-lifecycle/references/vision.md)** — The problem statement, the 7 Core Assertions (`A1`–`A7`), and the Rings of Exposure.
 - **[`skills/riftspec-lifecycle/references/structure.md`](skills/riftspec-lifecycle/references/structure.md)** — Anatomy of `~/.agents`, required project repository files (`AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `docs/blueprints/`, `gate.mjs`), `_internal/` working folder layout, and script reference table.
 - **[`skills/riftspec-lifecycle/references/lifecycle.md`](skills/riftspec-lifecycle/references/lifecycle.md)** — The single development loop from Triage through Discovery, Planning, Implementation, Review, and Documentation.
@@ -208,7 +263,7 @@ node ~/.claude/skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs -
 
 To avoid skill-routing degradation (`A5`), global skills are consolidated into 6 distinct entry points:
 
-1. **[`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md)** — Author, lint, condense, publish, and build from 3-layer Riftspec Blueprints (`Vision`, `Structure`, `Detail`).
+1. **[`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md)** — Author, lint, export, publish, and build from 3-layer Riftspec Blueprints (`Vision`, `Structure`, `Detail`).
 2. **[`riftspec-lifecycle`](skills/riftspec-lifecycle/SKILL.md)** — Master router for project file bootstrap, triage, discovery, feature planning, test-first builds, independent review, and session handoffs.
 3. **[`riftspec-security-audit`](skills/riftspec-security-audit/SKILL.md)** — Deterministic dependency, license, secret, and security review workflow (`skills/riftspec-security-audit/scripts/audit.mjs` + `skills/riftspec-security-audit/references/security-and-audit.md`).
 4. **[`riftspec-diagnosing-bugs`](skills/riftspec-diagnosing-bugs/SKILL.md)** — Fast-feedback reproduction, root-cause hypothesis testing, and regression test verification.
