@@ -15,6 +15,8 @@ Branch model: <gitflow, or trunk only>
 Release branch: <main>
 Integration branch: <develop, or none>
 Engineer branch: <dev/<engineer>, or none when trunk only>
+Worktrees: <recommended | required | off> (default sibling path: `../<repo>-wt-<slug>`)
+Merge: <local | pr-required> (when `pr-required`, agents push `feature/<slug>`, open a PR, and stop for human approval)
 
 - Commits: conventional types (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`). One coherent change per commit. Each commit builds and passes the checks that cover it; a bug fix carries its regression test. A pushed commit is corrected with a new commit.
 - Workflow: <gitflow: main holds releases, develop integration, each engineer a branch cut from develop, each plan a feature branch squash-merged back; or this project's variant>. Only the maintainer commits to main or develop or creates a tag.

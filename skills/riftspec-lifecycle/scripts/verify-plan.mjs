@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Run a plan's acceptance criteria and print a short summary. Full output goes to a log.
-// usage: node ~/.agents/skills/riftspec-lifecycle/scripts/verify-plan.mjs <criteria-file> [--timeout SECONDS] [--log FILE] [--check] [--require-review]
+// usage: node ~/.agents/skills/riftspec-lifecycle/scripts/verify-plan.mjs <criteria-file> [--timeout SECONDS] [--log FILE] [--check] [--require-review] [--require-compliance]
 // --check only validates the file (parses, no duplicate names, no empty commands, at least one criterion) and runs nothing; exit 2 if invalid.
 // --require-review additionally verifies that the sibling <slug>.review.md file exists and starts with "PASS".
 // criteria file: one criterion per line, `name :: shell command`; `#` starts a comment.
@@ -22,7 +22,8 @@ const file = rawArg && !fs.existsSync(rawArg) && fs.existsSync(path.join("_inter
   : rawArg;
 const checkOnly = argv.includes("--check");
 const requireReview = argv.includes("--require-review");
-if (!file || !fs.existsSync(file)) { console.error("usage: verify-plan.mjs <criteria-file|plan-slug> [--timeout SECONDS] [--log FILE] [--check] [--require-review]"); process.exit(2); }
+const requireCompliance = argv.includes("--require-compliance");
+if (!file || !fs.existsSync(file)) { console.error("usage: verify-plan.mjs <criteria-file|plan-slug> [--timeout SECONDS] [--log FILE] [--check] [--require-review] [--require-compliance]"); process.exit(2); }
 const timeoutMs = (Number(opt("--timeout", 600)) || 600) * 1000;
 const logFile = opt("--log", path.join("_internal", "scratch", `verify-${path.basename(file)}.log`));
 
@@ -107,6 +108,134 @@ function checkBranchSync() {
   return true;
 }
 
+function globToRegex(pattern) {
+  const clean = pattern.replace(/\\/g, "/").replace(/^\.\//, "");
+  let re = clean.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  re = re
+    .replace(/\/\*\*\//g, "/__GLOBSTAR__/")
+    .replace(/^\*\*\//g, "__GLOBSTAR_LEAD__")
+    .replace(/\/\*\*$/g, "__GLOBSTAR_TRAIL__")
+    .replace(/\*\*/g, "__GLOBSTAR_ANY__")
+    .replace(/\*/g, "[^/]*")
+    .replace(/\?/g, "[^/]")
+    .replace(/__GLOBSTAR_LEAD__/g, "(?:.*/)?")
+    .replace(/__GLOBSTAR_TRAIL__/g, "(?:/.*)?")
+    .replace(/\/__GLOBSTAR__\//g, "(?:/|/.+/)")
+    .replace(/__GLOBSTAR_ANY__/g, ".*");
+  return new RegExp(`^${re}$`);
+}
+
+function findRepoRoot(startDir) {
+  const top = spawnSync("git", ["-C", startDir, "rev-parse", "--show-toplevel"], { encoding: "utf8" });
+  return top.status === 0 ? (top.stdout || "").trim() : null;
+}
+
+function checkScopeSync() {
+  const planFile = file.replace(/(\.criteria|\.txt)$/, "") + ".md";
+  if (!fs.existsSync(planFile)) return true;
+  const raw = fs.readFileSync(planFile, "utf8");
+  const patterns = new Set();
+  const addToken = (tok) => {
+    const cleaned = tok.trim().replace(/[.;]+$/, "").replace(/^`|`$/g, "").trim();
+    if (!cleaned || cleaned.startsWith("<") || /^none$/i.test(cleaned)) return;
+    patterns.add(cleaned);
+  };
+  const scopeMatch = raw.match(/^Scope:\s*(.+)$/m);
+  if (scopeMatch) {
+    for (const part of scopeMatch[1].split(",")) addToken(part);
+  }
+  const filesRe = /\bFiles:\s*(.+?)(?:\s+Depends on:|$)/gm;
+  let fm;
+  while ((fm = filesRe.exec(raw)) !== null) {
+    for (const part of fm[1].split(",")) addToken(part);
+  }
+  if (patterns.size === 0) return true;
+
+  const changelogMatch = raw.match(/^Changelog:\s*(.+)$/m);
+  if (!changelogMatch || !/^none\b/i.test(changelogMatch[1].trim())) {
+    patterns.add("CHANGELOG.md");
+  }
+
+  const planDir = path.dirname(path.resolve(planFile));
+  const repoRoot = findRepoRoot(planDir);
+  if (!repoRoot) return true;
+
+  const changed = new Set();
+  const absLog = path.resolve(logFile);
+  const relLog = path.relative(repoRoot, absLog).replace(/\\/g, "/");
+  const addLines = (out) => {
+    for (const line of (out || "").split(/\r?\n/)) {
+      const p = line.trim().replace(/\\/g, "/");
+      if (p && !p.startsWith("_internal/") && p !== relLog) changed.add(p);
+    }
+  };
+
+  const headRef = spawnSync("git", ["-C", repoRoot, "symbolic-ref", "--quiet", "--short", "HEAD"], { encoding: "utf8" });
+  const activeBranch = headRef.status === 0 ? (headRef.stdout || "").trim() : "";
+  const hasHead = spawnSync("git", ["-C", repoRoot, "rev-parse", "--verify", "HEAD"], { encoding: "utf8" }).status === 0;
+  if (hasHead) {
+    const devRefs = spawnSync("git", ["-C", repoRoot, "for-each-ref", "--format=%(refname:short)", "refs/heads/dev/"], { encoding: "utf8" });
+    const devBranches = devRefs.status === 0 ? (devRefs.stdout || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : [];
+    const candidates = [...new Set([...devBranches, "develop", "main", "master"])].filter((b) => b !== activeBranch);
+    let bestBase = null;
+    let bestDist = Infinity;
+    for (const base of candidates) {
+      if (spawnSync("git", ["-C", repoRoot, "rev-parse", "--verify", base], { encoding: "utf8" }).status !== 0) continue;
+      const mb = spawnSync("git", ["-C", repoRoot, "merge-base", "HEAD", base], { encoding: "utf8" });
+      if (mb.status !== 0 || !(mb.stdout || "").trim()) continue;
+      const mbHash = mb.stdout.trim();
+      const cnt = spawnSync("git", ["-C", repoRoot, "rev-list", "--count", `${mbHash}..HEAD`], { encoding: "utf8" });
+      const dist = cnt.status === 0 ? Number((cnt.stdout || "").trim()) : Infinity;
+      if (Number.isFinite(dist) && dist < bestDist) {
+        bestDist = dist;
+        bestBase = mbHash;
+      }
+    }
+    if (bestBase) {
+      addLines(spawnSync("git", ["-C", repoRoot, "diff", "--name-only", `${bestBase}..HEAD`], { encoding: "utf8" }).stdout);
+    }
+  }
+  addLines(spawnSync("git", ["-C", repoRoot, "diff", "--name-only"], { encoding: "utf8" }).stdout);
+  addLines(spawnSync("git", ["-C", repoRoot, "diff", "--cached", "--name-only"], { encoding: "utf8" }).stdout);
+  addLines(spawnSync("git", ["-C", repoRoot, "ls-files", "--others", "--exclude-standard"], { encoding: "utf8" }).stdout);
+
+  const matchers = [...patterns].map(globToRegex);
+  const outOfScope = [...changed].filter((f) => !matchers.some((rx) => rx.test(f))).sort();
+  if (outOfScope.length > 0) {
+    console.log(`FAIL  scope-sync  [out-of-scope file(s): ${outOfScope.join(", ")}]`);
+    return false;
+  }
+  console.log(`PASS  scope-sync  (${changed.size} changed file(s) within plan scope)`);
+  return true;
+}
+
+function repoRequiresCompliance() {
+  if (requireCompliance) return true;
+  if (!requireReview) return false;
+  const planDir = path.dirname(path.resolve(file));
+  const repoRoot = findRepoRoot(planDir) || process.cwd();
+  const agentsMd = path.join(repoRoot, "AGENTS.md");
+  if (!fs.existsSync(agentsMd)) return false;
+  return /^Compliance:\s*`?required`?\b/im.test(fs.readFileSync(agentsMd, "utf8"));
+}
+
+function checkComplianceVerdict() {
+  if (!repoRequiresCompliance()) return true;
+  const compFile = file.replace(/(\.criteria|\.txt)$/, "") + ".compliance.md";
+  if (!fs.existsSync(compFile)) {
+    console.log(`FAIL  compliance-verdict  [missing ${compFile} — spawn riftspec-compliance-reviewer in fresh context]`);
+    return false;
+  }
+  const raw = fs.readFileSync(compFile, "utf8");
+  const firstLine = (raw.split(/\r?\n/).find((l) => l.trim().length > 0) || "").trim();
+  if (firstLine !== "PASS") {
+    console.log(`FAIL  compliance-verdict  [${compFile} first line is "${firstLine}", expected "PASS"]`);
+    return false;
+  }
+  console.log(`PASS  compliance-verdict  (${compFile})`);
+  return true;
+}
+
 const criteria = [];
 for (const [i, raw] of fs.readFileSync(file, "utf8").split("\n").entries()) {
   const line = raw.trim();
@@ -122,7 +251,9 @@ for (const [i, raw] of fs.readFileSync(file, "utf8").split("\n").entries()) {
 if (!criteria.length) { console.error("no criteria found"); process.exit(2); }
 if (checkOnly) {
   console.log(`ok: ${criteria.length} criteria in ${file}`);
-  if (requireReview && !checkReviewVerdict()) process.exit(1);
+  const reviewPass = !requireReview || checkReviewVerdict();
+  const compliancePass = checkComplianceVerdict();
+  if (!reviewPass || !compliancePass) process.exit(1);
   process.exit(0);
 }
 
@@ -146,6 +277,8 @@ for (const r of results.slice(0, 20)) console.log(`${r.ok ? "PASS" : "FAIL"}  ${
 if (results.length > 20) console.log(`... ${results.length - 20} more in the log`);
 
 const branchOk = checkBranchSync();
+const scopeOk = checkScopeSync();
 const reviewOk = !requireReview || checkReviewVerdict();
+const complianceOk = checkComplianceVerdict();
 
-process.exit(failed.length || !branchOk || !reviewOk ? 1 : 0);
+process.exit(failed.length || !branchOk || !scopeOk || !reviewOk || !complianceOk ? 1 : 0);

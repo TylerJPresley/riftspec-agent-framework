@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 // Compile and verify per-app subagent files under agents/<app>/ from canonical prompts in agents/prompts/riftspec-*.md:
-//   - agents/kiro/riftspec-*.json     (7 specialists, preserving Kiro permission rules and tools)
-//   - agents/pi/riftspec-*.md         (7 specialists, Pi tool names + prompt_mode + exclude_extensions)
-//   - agents/claude/riftspec-*.md     (7 specialists, Claude Code tool names)
-//   - agents/qwen/riftspec-*.md       (7 specialists, Qwen Code tool names + valid Qwen color enum)
-//   - agents/opencode/riftspec-*.md   (7 specialists, OpenCode tool names)
+//   - agents/kiro/riftspec-*.json     (8 specialists, preserving Kiro permission rules and tools)
+//   - agents/pi/riftspec-*.md         (8 specialists, Pi tool names + prompt_mode + exclude_extensions)
+//   - agents/claude/riftspec-*.md     (8 specialists, Claude Code tool names)
+//   - agents/qwen/riftspec-*.md       (8 specialists, Qwen Code tool names + valid Qwen color enum)
+//   - agents/opencode/riftspec-*.md   (8 specialists, OpenCode tool names)
 //
 // Usage:
 //   node scripts/sync-agents.mjs          # compile and write all agents/<app>/ files
@@ -177,7 +177,7 @@ export function syncAgents(repoRoot, { check = false } = {}) {
     const raw = fs.readFileSync(path.join(promptsDir, mdFile), "utf8");
     const parsed = parsePromptTemplate(raw, baseName);
 
-    // 1. Kiro gets the 7 compiled specialist JSON files
+    // 1. Kiro gets the 8 compiled specialist JSON files
     const kiroRel = path.join("agents", "kiro", `${baseName}.json`);
     const kiroAbs = path.join(repoRoot, kiroRel);
     const expectedKiro = renderKiroAgentJson(parsed, kiroAbs);
@@ -196,7 +196,7 @@ export function syncAgents(repoRoot, { check = false } = {}) {
       }
     }
 
-    // 2. Markdown harnesses deploy the 7 specialist subagents with app-native tool names.
+    // 2. Markdown harnesses deploy the 8 specialist subagents with app-native tool names.
     for (const app of markdownApps) {
       const appRel = path.join("agents", app, `${baseName}.md`);
       const appAbs = path.join(repoRoot, appRel);

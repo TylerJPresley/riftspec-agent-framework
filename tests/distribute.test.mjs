@@ -177,3 +177,55 @@ test("updates existing Riftspec deployment in place and prunes stale managed fil
   assert.match(piDoc, /<!-- RIFTSPEC:START -->/);
   assert.doesNotMatch(piDoc, /Old block content/);
 });
+
+test("preserves and merges extraTools from .riftspec-targets.json into deployed specialists across harnesses", (t) => {
+  const home = makeHome(t);
+  fs.mkdirSync(path.join(home, ".agents"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".kiro"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".pi", "agent"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".qwen"), { recursive: true });
+  fs.writeFileSync(
+    path.join(home, ".agents", ".riftspec-targets.json"),
+    JSON.stringify(
+      {
+        selected: ["kiro", "pi", "claude", "qwen"],
+        custom: [],
+        extraTools: {
+          "riftspec-compliance-reviewer": ["@org-policy-mcp"],
+          "*": ["@shared-audit-mcp"],
+        },
+      },
+      null,
+      2
+    ) + "\n"
+  );
+
+  const r1 = runDist(home);
+  assert.equal(r1.status, 0, r1.stdout + r1.stderr);
+
+  // Kiro JSON merges extraTools into tools array
+  const kiroComp = JSON.parse(fs.readFileSync(path.join(home, ".kiro", "agents", "riftspec-compliance-reviewer.json"), "utf8"));
+  assert.ok(kiroComp.tools.includes("@org-policy-mcp"));
+  assert.ok(kiroComp.tools.includes("@shared-audit-mcp"));
+
+  // Pi and Claude comma-separated tools merge extraTools
+  const piComp = fs.readFileSync(path.join(home, ".pi", "agent", "agents", "riftspec-compliance-reviewer.md"), "utf8");
+  assert.match(piComp, /^tools:.*@org-policy-mcp.*@shared-audit-mcp/m);
+  const claudeComp = fs.readFileSync(path.join(home, ".claude", "agents", "riftspec-compliance-reviewer.md"), "utf8");
+  assert.match(claudeComp, /^tools:.*@org-policy-mcp.*@shared-audit-mcp/m);
+
+  // Qwen YAML list tools quotes @-prefixed scalars as valid YAML
+  const qwenComp = fs.readFileSync(path.join(home, ".qwen", "agents", "riftspec-compliance-reviewer.md"), "utf8");
+  assert.match(qwenComp, / {2}- "@org-policy-mcp"/);
+  assert.match(qwenComp, / {2}- "@shared-audit-mcp"/);
+  const fmMatch = qwenComp.match(/^---\n([\s\S]*?)\n---/);
+  assert.ok(fmMatch, "Qwen agent should have valid YAML frontmatter fence");
+  assert.doesNotMatch(fmMatch[1], /^ {2}- @/m, "YAML scalars starting with @ must be quoted");
+
+  // Config preserves extraTools across runs and --check passes with 0 drift
+  const saved = JSON.parse(fs.readFileSync(path.join(home, ".agents", ".riftspec-targets.json"), "utf8"));
+  assert.deepEqual(saved.extraTools["riftspec-compliance-reviewer"], ["@org-policy-mcp"]);
+  const r2 = runDist(home, ["--check"]);
+  assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+});

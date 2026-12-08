@@ -347,7 +347,80 @@ function saveTargetsConfig(selectedNames, customList) {
     selected: selectedNames,
     custom: customList.map((c) => ({ name: c.name, root: c.root, layout: c.layout })),
   };
+  if (savedConfig && savedConfig.extraTools && typeof savedConfig.extraTools === "object") {
+    data.extraTools = savedConfig.extraTools;
+  }
   fs.writeFileSync(cfgPath, JSON.stringify(data, null, 2) + "\n", "utf8");
+}
+
+function getExtraToolsForAgent(extraToolsMap, agentName) {
+  if (!extraToolsMap || typeof extraToolsMap !== "object") return [];
+  const out = [];
+  for (const key of [agentName, "*"]) {
+    const list = extraToolsMap[key];
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (typeof item === "string" && item.trim() && !out.includes(item.trim())) {
+        out.push(item.trim());
+      }
+    }
+  }
+  return out;
+}
+
+function applyExtraToolsBuffer(buf, normRel, agentSubdir, extraToolsMap) {
+  if (!agentSubdir || !extraToolsMap) return buf;
+  const prefix = agentSubdir.split(path.sep).join("/") + "/";
+  if (!normRel.startsWith(prefix)) return buf;
+  const base = path.basename(normRel);
+  if (!base.endsWith(".json") && !base.endsWith(".md")) return buf;
+  const agentName = base.replace(/\.(json|md)$/, "");
+  const extras = getExtraToolsForAgent(extraToolsMap, agentName);
+  if (extras.length === 0) return buf;
+
+  if (base.endsWith(".json")) {
+    try {
+      const obj = JSON.parse(buf.toString("utf8"));
+      if (!Array.isArray(obj.tools)) obj.tools = [];
+      for (const tool of extras) {
+        if (!obj.tools.includes(tool)) obj.tools.push(tool);
+      }
+      return Buffer.from(JSON.stringify(obj, null, 2) + "\n", "utf8");
+    } catch {
+      return buf;
+    }
+  }
+
+  const formatYamlTool = (item) => (/[^A-Za-z0-9_.-]/.test(item) ? JSON.stringify(item) : item);
+  const text = buf.toString("utf8");
+  const fmMatch = text.match(/^---\n([\s\S]*?)\n---/);
+  if (!fmMatch) return buf;
+  let fm = fmMatch[1];
+  const yamlListMatch = fm.match(/^tools:\n((?:  - .+\n?)+)/m);
+  if (yamlListMatch) {
+    const existing = yamlListMatch[1]
+      .split("\n")
+      .map((l) => l.replace(/^\s*-\s*/, "").trim().replace(/^["']|["']$/g, ""))
+      .filter(Boolean);
+    const add = extras.filter((x) => !existing.includes(x));
+    if (add.length === 0) return buf;
+    const hadTrailingNewline = yamlListMatch[0].endsWith("\n");
+    const block =
+      yamlListMatch[0].replace(/\n?$/, "\n") +
+      add.map((x) => `  - ${formatYamlTool(x)}`).join("\n") +
+      (hadTrailingNewline ? "\n" : "");
+    fm = fm.replace(yamlListMatch[0], () => block);
+  } else {
+    const inlineMatch = fm.match(/^tools:\s*(.+)$/m);
+    if (!inlineMatch) return buf;
+    const existing = inlineMatch[1].split(",").map((s) => s.trim()).filter(Boolean);
+    const add = extras.filter((x) => !existing.includes(x));
+    if (add.length === 0) return buf;
+    const nextLine = `tools: ${[...existing, ...add].join(", ")}`;
+    fm = fm.replace(inlineMatch[0], () => nextLine);
+  }
+  const updated = `---\n${fm}\n---` + text.slice(fmMatch[0].length);
+  return Buffer.from(updated, "utf8");
 }
 
 function parseAddSpec(spec) {
@@ -434,7 +507,8 @@ function computeTargetPlan(t) {
 
   const addDesired = (rel, rawBuf) => {
     const normRel = rel.split(path.sep).join("/");
-    const contentBuf = rewriteSkillsPathBuffer(rawBuf, normRel, targetSkillsPrefix);
+    const rewrittenBuf = rewriteSkillsPathBuffer(rawBuf, normRel, targetSkillsPrefix);
+    const contentBuf = applyExtraToolsBuffer(rewrittenBuf, normRel, t.agentSubdir, savedConfig.extraTools);
     desired.set(normRel, {
       tgtPath: path.join(t.root, normRel),
       contentBuf,

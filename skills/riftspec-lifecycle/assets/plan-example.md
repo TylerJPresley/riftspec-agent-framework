@@ -1,6 +1,7 @@
 # slugify: plan
 
 Branch: feature/slugify
+Scope: src/slugify.mjs, test/slugify.test.mjs, test/url.test.mjs
 Changelog: Added `slugify(text)` helper for normalized lowercase URL slugs.
 
 Written for the Implementer and scripts. Run everything from the repository root. Criteria: `plan-example.criteria`.

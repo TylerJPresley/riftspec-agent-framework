@@ -11,12 +11,12 @@ Riftspec Agent Framework organizes all capabilities into self-contained skills (
 riftspec-agent-framework/
 ├── templates/AGENTS.md # Single Ring 1 always-on source (deployed as steering/riftspec.md for Kiro or managed root block for other harnesses)
 ├── agents/             # Ring 2: Per-app subagent definitions compiled from agents/prompts/ by scripts/sync-agents.mjs
-│   ├── prompts/        # Canonical prompt sources (7 Specialists; main agent gets riftspec-director persona via Ring 1)
-│   ├── kiro/           # Kiro JSON permission templates (7 specialists: riftspec-*.json)
-│   ├── pi/             # Pi subagents with Pi tool names & extension exclusions (7 specialists: riftspec-*.md)
-│   ├── claude/         # Claude Code subagents with Claude tool names (7 specialists: riftspec-*.md)
-│   ├── qwen/           # Qwen Code subagents with Qwen tool names & color enum (7 specialists: riftspec-*.md)
-│   └── opencode/       # OpenCode subagents (7 specialists: riftspec-*.md)
+│   ├── prompts/        # Canonical prompt sources (8 Specialists; main agent gets riftspec-director persona via Ring 1)
+│   ├── kiro/           # Kiro JSON permission templates (8 specialists: riftspec-*.json)
+│   ├── pi/             # Pi subagents with Pi tool names & extension exclusions (8 specialists: riftspec-*.md)
+│   ├── claude/         # Claude Code subagents with Claude tool names (8 specialists: riftspec-*.md)
+│   ├── qwen/           # Qwen Code subagents with Qwen tool names & color enum (8 specialists: riftspec-*.md)
+│   └── opencode/       # OpenCode subagents (8 specialists: riftspec-*.md)
 ├── hooks/              # Kiro SessionStart handoff hook (riftspec-handoff-start.json)
 ├── skills/             # Ring 2 & Ring 3: Self-contained capability routers (SKILL.md + references/ + assets/ + scripts/)
 │   ├── riftspec-blueprints/       # 3-layer specification standard, guides, templates, linter, and publish tool
@@ -39,8 +39,8 @@ Every project repository separates human governance, agent execution rules, prod
 | Path | Owner / Writer | Purpose |
 |------|----------------|---------|
 | `docs/blueprints/` | `riftspec-architect` (with Owner approval) | Product specifications in `riftspec-blueprints` format (`rsb-vision.md`, `rsb-structure.md`, `rsb-detail-<part>.md`, or single blueprint file) plus `questions.md`. Configurable in `AGENTS.md` via `Riftspec Blueprints Directory:`. |
-| `AGENTS.md` | `riftspec-documenter` (only on Owner direction) | Agent execution rules: exact build/test/lint commands with flags, tech stack, directory map, conventions, license allow-list (`Licenses allowed:`), and boundaries (`Always`, `Ask first`, `Never`). Links to `CONTRIBUTING.md`. |
-| `CONTRIBUTING.md` | `riftspec-documenter` (with Owner approval) | Human workflow and governance binding every contributor (human or agent): `## Git` branch model (`gitflow` or `trunk only`), engineer branch pattern (`dev/<engineer>`), PR checklist, testing bar, and dependency rules. |
+| `AGENTS.md` | `riftspec-documenter` (only on Owner direction) | Agent execution rules: exact build/test/lint commands with flags, tech stack, directory map, conventions, license allow-list (`Licenses allowed:`), optional `## Governing Policies` (`Compliance: required \| advisory`), and boundaries (`Always`, `Ask first`, `Never`). Links to `CONTRIBUTING.md`. |
+| `CONTRIBUTING.md` | `riftspec-documenter` (with Owner approval) | Human workflow and governance binding every contributor (human or agent): `## Git` branch model (`gitflow` or `trunk only`), engineer branch pattern (`dev/<engineer>`), worktree policy (`Worktrees: recommended \| required \| off`), merge mode (`Merge: local \| pr-required`), PR checklist, testing bar, and dependency rules. |
 | `README.md` | `riftspec-documenter` | For people: what the project is, installation, and usage. Carries the bold agents pointer line right after the title linking to `AGENTS.md` and `CONTRIBUTING.md`. |
 | `gate.mjs` | `riftspec-implementer` (reviewed by `riftspec-reviewer`) | Executable root project quality gate (`node gate.mjs`). Runs typecheck, lint, and tests; exits `0` on pass. Any loosening requires explicit Owner approval. |
 | `_internal/` | All agents (by write scope) | Gitignored working folder ("the thinking folder") holding cross-session continuity and verification verdicts. Never shipped. |
@@ -59,7 +59,7 @@ When starting work in a project that lacks `README.md`, `CONTRIBUTING.md`, `AGEN
 4. **Resolve missing Git facts:** When a git repo's `CONTRIBUTING.md` lacks a `## Git` section, ask the Owner in one round of at most three questions with recommended defaults:
    - `1.` Branch model: `a*` gitflow (`main` + `develop` + `dev/<engineer>`) or `b` trunk only (`main` + `dev/<engineer>`).
    - `2.` Release and integration branch names (default: `main` and `develop`).
-   - `3.` Engineer branch pattern (default: `dev/<engineer>` derived from `git config user.name`).
+   - `3.` Engineer branch pattern (default: `dev/<engineer>` derived from `git config user.name`), worktree mode (default: `Worktrees: recommended` at `../<repo>-wt-<slug>`), and merge mode (default: `Merge: local`, or `pr-required` for human-approved PRs).
    Write the confirmed answers to `## Git` in `CONTRIBUTING.md`.
 5. **Shared Markdown rules for project files:**
    - Structure comes from headings; bold and italics carry no structural weight (except the bold agents pointer line at the top of `README.md`).
@@ -80,6 +80,7 @@ All working state lives inside `<project>/_internal/` (gitignored), never in `/t
 │   ├── <slug>.criteria # Runnable acceptance criteria (name :: command) checked by verify-plan.mjs
 │   ├── <slug>.review.md   # Independent Reviewer verdict (first line PASS or FAIL)
 │   ├── <slug>.security.md # Security Reviewer report (first line PASS, FAIL, or ESCALATE)
+│   ├── <slug>.compliance.md # Optional Compliance Reviewer verdict (first line PASS, FAIL, or ESCALATE)
 │   └── archive/        # Closed or dropped plans moved here upon feature completion
 ├── proposals/          # Proposed steering/skill/script improvements waiting for Owner approval
 ├── research/           # Durable research cache (managed via research-index.mjs)
@@ -97,7 +98,7 @@ Run scripts from the target project's working directory (`node ~/.agents/skills/
 
 | Script | Purpose | Command |
 |--------|---------|---------|
-| `verify-plan.mjs` | Executes a plan's `.criteria` file and prints a pass/fail summary (logs full output). | `node ~/.agents/skills/riftspec-lifecycle/scripts/verify-plan.mjs <plan-slug>` |
+| `verify-plan.mjs` | Executes a plan's `.criteria`, verifies `Branch:` and `Scope:` / seam `Files:` diff sync, and checks `--require-review` / opt-in `Compliance: required` verdicts. | `node ~/.agents/skills/riftspec-lifecycle/scripts/verify-plan.mjs <plan-slug>` |
 | `test-diff.mjs` | Lists existing tests modified in a commit range so the Reviewer can verify against the plan. | `node ~/.agents/skills/riftspec-lifecycle/scripts/test-diff.mjs [--from HEAD~N] [--to HEAD]` |
 | `audit.mjs` | Scans dependencies, licenses, install scripts, secrets, and code patterns into `_internal/scratch/audit/`. | `timeout 300 node ~/.agents/skills/riftspec-security-audit/scripts/audit.mjs` |
 | `progress.mjs` | Updates or checks `_internal/handoff.md` state. | `node ~/.agents/skills/riftspec-lifecycle/scripts/progress.mjs` |

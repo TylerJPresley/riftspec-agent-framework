@@ -57,7 +57,7 @@ Once the blueprint change is approved, the Planner turns the feature outcome int
    - **Loops, Delays & Second-Order Effects:** Gates, caches, session resumes, and who relies on current behavior (Hyrum's Law).
    - **Predicted Touches:** Exact files expected to change (compared against `git diff --name-only` at review).
 2. **Plan Structure (`_internal/plans/<slug>.md`):**
-   Use `~/.agents/skills/riftspec-lifecycle/assets/plan-template.md` (modeled on `plan-example.md`). Declare `Branch: feature/<slug>` and `Changelog: <one-line entry for CHANGELOG.md, or "none — <reason>">` at the top so the plan, git branch, and changelog stay intentionally synced (`verify-plan.mjs` verifies the active branch matches `Branch:` during execution). Every plan must contain these six sections:
+   Use `~/.agents/skills/riftspec-lifecycle/assets/plan-template.md` (modeled on `plan-example.md`). Declare `Branch: feature/<slug>`, `Scope: <comma-separated paths or globs>` (plus exact `Files:` per seam), and `Changelog: <one-line entry for CHANGELOG.md, or "none — <reason>">` at the top so the plan, git branch, write scope, and changelog stay intentionally synced (`verify-plan.mjs` verifies the active branch matches `Branch:` and that changed files stay within `Scope:` / seam `Files:` during execution). If `AGENTS.md` declares `## Governing Policies`, read the applicable RFCs/policies/MCPs up front and pin their binding clauses in Section 3. Every plan must contain these six sections:
    - **1. Blueprint Reference & Outcome:** Link the approved blueprint section/IDs, state the one-sentence outcome, and list Goal and Non-goals.
    - **2. Applicable Principles:** List the Owner's principles from `AGENTS.md` and which part of the design follows each.
    - **3. Pinned Decisions & Edge Cases:** One line per decision with its reason, covering every edge case. **The Implementer decides nothing; an unpinned decision is a planning defect.**
@@ -84,7 +84,7 @@ Once the blueprint change is approved, the Planner turns the feature outcome int
 
 The Implementer executes the plan on branch `feature/<slug>` without making design decisions.
 
-1. **Branch Check:** Confirm the working tree is on `feature/<slug>` (cut from `dev/<engineer>`). If on another branch or dirty, stop and report.
+1. **Branch & Worktree Check:** Confirm the working tree is on `feature/<slug>` (cut from `dev/<engineer>` or `main` per `CONTRIBUTING.md`). For Planned Work, using an isolated sibling git worktree (`git worktree add ../<repo>-wt-<slug> -b feature/<slug>`, or the path configured in `CONTRIBUTING.md`) is **recommended by default** and **mandatory** when `CONTRIBUTING.md` sets `Worktrees: required` (keeps the primary checkout clean and prevents cross-feature bleed). If on the wrong branch or dirty, stop and report.
 2. **Test First (Red → Green):**
    - Derive the test from the plan's criteria and write it first.
    - Run the test and watch it fail before writing production code.
@@ -122,7 +122,11 @@ Global context is an asset during Stages `1–3` (`Discovery → Planning → Im
    - Clean up all processes under `timeout`, clean `_internal/scratch/`, and confirm `git status --short` is clean.
 4. **Security & License Audit (`riftspec-security-reviewer` — at release prep or new dependency adoption):**
    - Follow `~/.agents/skills/riftspec-security-audit/references/security-and-audit.md`: run `timeout 300 node ~/.agents/skills/riftspec-security-audit/scripts/audit.mjs` and write `_internal/plans/<slug>.security.md` (`PASS`, `FAIL`, or `ESCALATE`).
-5. **No Self-Overruling & Dispute Escalation:**
+5. **Optional Compliance Audit (`riftspec-compliance-reviewer` — when `AGENTS.md` declares `## Governing Policies`):**
+   - Dormant with zero cost in repositories without governing policies.
+   - When `AGENTS.md` declares `## Governing Policies` (or the Owner explicitly requests it), spawn `riftspec-compliance-reviewer` in fresh context with a blind-artifact brief (policy pointers from `AGENTS.md`, plan, and `git diff`). It writes `_internal/plans/<slug>.compliance.md` (`PASS`, `FAIL`, or `ESCALATE` citing exact `Policy/RFC §clause` and `file:line`).
+   - When `AGENTS.md` sets `Compliance: required`, `verify-plan.mjs --require-review` automatically enforces that `_internal/plans/<slug>.compliance.md` exists with line 1 `PASS`.
+6. **No Self-Overruling & Dispute Escalation:**
    - Only `riftspec-reviewer` may write `_internal/plans/<slug>.review.md`, and a feature cannot close while line 1 is `FAIL`.
    - The builder or orchestrator **cannot overrule `riftspec-reviewer`** by dismissing a `FAIL` finding on its own. To resolve a `FAIL`:
      1. **Fix the defect** (or route to `riftspec-planner` after 2 strikes on the same seam) and re-run `riftspec-reviewer`.
@@ -135,19 +139,23 @@ Global context is an asset during Stages `1–3` (`Discovery → Planning → Im
 
 ### Stage 5: Documentation (`riftspec-documenter`)
 When `node ~/.agents/skills/riftspec-lifecycle/scripts/verify-plan.mjs --require-review _internal/plans/<slug>.criteria` passes (confirming all criteria exit `0` and `_internal/plans/<slug>.review.md` exists on disk with line 1 `PASS`):
-- `riftspec-documenter` syncs the plan's `Changelog:` entry into `CHANGELOG.md` (under `## [Unreleased]`, unless the plan explicitly declares `Changelog: none — <reason>`) and updates `README.md`, `CONTRIBUTING.md`, and `docs/` to match what was built.
+- `riftspec-documenter` syncs the plan's `Changelog:` entry into `CHANGELOG.md` (under `## Unreleased`, unless the plan explicitly declares `Changelog: none — <reason>`) and updates `README.md`, `CONTRIBUTING.md`, and `docs/` to match what was built.
 
-### Git Branching Baseline
-- `CONTRIBUTING.md` (`## Git`) sets the project override (e.g., `trunk only`). Default is gitflow: `main` (releases), `develop` (integration), `dev/<engineer>` (engineer branch cut from `develop` or `main`), and local `feature/<slug>` (one per active plan, cut from `dev/<engineer>`).
+### Git Branching, Worktrees & Merge Baseline
+- `CONTRIBUTING.md` (`## Git`) sets the project overrides:
+  - **Branch model:** `gitflow` (default: `main`, `develop`, `dev/<engineer>`, local `feature/<slug>`) or `trunk only` (`main`, `feature/<slug>`).
+  - **Worktrees:** `recommended` (default for Planned Work, using sibling path `../<repo>-wt-<slug>`), `required` (every Planned Work feature must run in its own worktree), or `off`.
+  - **Merge mode:** `local` (default solo flow: squash-merge `feature/<slug>` into `dev/<engineer>`) or `pr-required` (human-in-the-loop PR approval: push `feature/<slug>`, open a PR with plan outcome + review/compliance verdicts + AI disclosure, and **stop**—agents never merge locally or run `gh pr merge`).
 - Never commit directly to `main` or `develop` unless explicitly commanded by the Owner. Never create git tags (tagging is the Owner's alone). Never rewrite pushed history (fix forward with a new commit).
 
 ### Feature Close-Out Sequence (Connected Orchestration Process)
 Once Stage 5 (`riftspec-documenter`) completes:
-1. **Archive Plan & Update Handoff:** `riftspec-director` moves `_internal/plans/<slug>.*` to `_internal/plans/archive/` and updates `_internal/handoff.md` (`node ~/.agents/skills/riftspec-lifecycle/scripts/progress.mjs`) to point to the next feature.
-2. **Squash-Merge Feature Branch:** `riftspec-director` switches to `dev/<engineer>`, squash-merges `feature/<slug>` as one atomic commit (commit title = plan's one-sentence outcome; body = completed checklist items), and deletes the feature branch (`git branch -D feature/<slug>`).
-3. **Safe Push:** `riftspec-director` runs:
-   ```bash
-   node ~/.agents/skills/riftspec-lifecycle/scripts/push.mjs --dry-run && node ~/.agents/skills/riftspec-lifecycle/scripts/push.mjs
-   ```
+1. **Archive Plan & Update Handoff:** `riftspec-director` moves `_internal/plans/<slug>.*` to `_internal/plans/archive/` (after PR merge when `Merge: pr-required`, or before squash-merge when `Merge: local`) and updates `_internal/handoff.md` (`node ~/.agents/skills/riftspec-lifecycle/scripts/progress.mjs`).
+2. **Integrate or Open PR (per `Merge:` in `CONTRIBUTING.md`):**
+   - **`Merge: local` (default):** `riftspec-director` switches to `dev/<engineer>`, squash-merges `feature/<slug>` as one atomic commit (commit title = plan's one-sentence outcome; body = completed checklist items), removes any sibling worktree (`git worktree remove ../<repo>-wt-<slug>`), and deletes the feature branch (`git branch -D feature/<slug>`). Then run safe push:
+     ```bash
+     node ~/.agents/skills/riftspec-lifecycle/scripts/push.mjs --dry-run && node ~/.agents/skills/riftspec-lifecycle/scripts/push.mjs
+     ```
+   - **`Merge: pr-required` (human-in-the-loop PR gate):** Stay on `feature/<slug>`, push `feature/<slug>` via `push.mjs`, open/draft the pull request containing the plan outcome, verification output, review/compliance verdicts, and AI disclosure, and **stop** for human approval and merge. Never auto-merge.
    If `push.mjs` refuses with `[dirty]`, route to `riftspec-implementer`; route any other refusal to the Owner.
-4. **Integration & Release:** Merging `dev/<engineer>` into `develop` (non-squashed) or `main` (`--integrate`) happens only on the Owner's explicit command. Before a release, `riftspec-director` routes the real-environment check, `riftspec-security-reviewer` audit, and `CHANGELOG.md` update; the Owner tags and ships.
+3. **Integration & Release:** Merging `dev/<engineer>` into `develop` (non-squashed) or `main` (`--integrate`) happens only on the Owner's explicit command. Before a release, `riftspec-director` routes the real-environment check, `riftspec-security-reviewer` audit, and `CHANGELOG.md` update; the Owner tags and ships.

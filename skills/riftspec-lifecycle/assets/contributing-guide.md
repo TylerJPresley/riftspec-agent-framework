@@ -9,7 +9,7 @@ Sources: GitHub docs https://docs.github.com/en/communities/setting-up-your-proj
 
 ## Contents
 - Contribution lifecycle: issue first for a major feature or a change to the rules, direct pull request for a typo or small fix; how issues are triaged (owner notes).
-- Git and pull request conventions: branch naming, Conventional Commits types, the project's git facts (branch model, release and integration branches, engineer-branch pattern), and the PR checklist. The `riftspec-lifecycle` skill (`references/structure.md` Section 3.4) asks for missing git facts and writes them here (owner notes).
+- Git and pull request conventions: branch naming, Conventional Commits types, the project's git facts (branch model, release and integration branches, engineer-branch pattern, `Worktrees: recommended | required | off`, and `Merge: local | pr-required`), and the PR checklist. The `riftspec-lifecycle` skill (`references/structure.md` Section 3.4) asks for missing git facts and writes them here (owner notes).
 - Review expectations, such as how long a first review takes, when the project has a stated timeline (owner notes; optional).
 - Governance and legal links: `CODE_OF_CONDUCT.md`, `SECURITY.md`, and a CLA or DCO line when the project uses one; omit the line when it uses neither (owner notes).
 - AI disclosure policy: state whether AI-assisted pull requests are accepted; this setup's default is yes, with disclosure in the pull request and a human who verifies the generated work (owner notes).

@@ -176,3 +176,153 @@ test("enforces Branch: header in sibling plan .md during execution, skipped on -
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("enforces plan Scope: and seam Files: against git diff and rejects out-of-scope edits", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-scope-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    git(["config", "user.email", "test@example.com"]);
+    git(["config", "user.name", "Test"]);
+    fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "src", "app.mjs"), "export const v = 1;\n");
+    fs.writeFileSync(path.join(dir, "README.md"), "# Demo\n");
+    git(["add", "."]);
+    git(["commit", "-m", "init"]);
+    git(["checkout", "-b", "feature/scoped"]);
+
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const planMd = path.join(plansDir, "scoped.md");
+    const crit = path.join(plansDir, "scoped.criteria");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(
+      planMd,
+      [
+        "# scoped: plan",
+        "",
+        "Branch: feature/scoped",
+        "Scope: src/**",
+        "Changelog: Added scoped feature.",
+        "",
+        "## 5. Seams",
+        "- [ ] S1 Update app. Files: `src/app.mjs`. Depends on: none.",
+      ].join("\n") + "\n"
+    );
+    fs.writeFileSync(crit, "ok :: true\n");
+
+    // In-scope edit + CHANGELOG.md (allowed by default when Changelog != none) -> PASS
+    fs.writeFileSync(path.join(dir, "src", "app.mjs"), "export const v = 2;\n");
+    fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "## Unreleased\n- Added scoped feature.\n");
+    let r = spawnSync("node", [tool, crit, "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}scope-sync/);
+
+    // Out-of-scope edit to README.md -> FAIL scope-sync
+    fs.writeFileSync(path.join(dir, "README.md"), "# Modified out of scope\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}scope-sync {2}\[out-of-scope file\(s\): README\.md\]/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("--require-review auto-enforces sibling .compliance.md when AGENTS.md declares Compliance: required", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-comp-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    fs.writeFileSync(path.join(dir, "AGENTS.md"), "# Repo\n\n## Governing Policies\nCompliance: required\n");
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const crit = path.join(plansDir, "comp.criteria");
+    const rev = path.join(plansDir, "comp.review.md");
+    const comp = path.join(plansDir, "comp.compliance.md");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(crit, "ok :: true\n");
+    fs.writeFileSync(rev, "PASS\n");
+
+    // Missing .compliance.md -> FAIL
+    let r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}compliance-verdict {2}\[missing/);
+
+    // FAIL .compliance.md -> FAIL
+    fs.writeFileSync(comp, "FAIL\n- RFC-014 §3.1 violated\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /first line is "FAIL", expected "PASS"/);
+
+    // PASS .compliance.md -> PASS
+    fs.writeFileSync(comp, "PASS\n- RFC-014 verified\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}compliance-verdict/);
+
+    // Backticked `required` + ESCALATE fails; standalone --require-compliance works without --require-review
+    fs.writeFileSync(path.join(dir, "AGENTS.md"), "# Repo\n\nCompliance: `required`\n");
+    fs.writeFileSync(comp, "ESCALATE\n- Unreachable MCP\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /first line is "ESCALATE", expected "PASS"/);
+
+    fs.writeFileSync(path.join(dir, "AGENTS.md"), "# Repo\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-compliance"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}compliance-verdict/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("seam Files: without Scope: header handles backticked paths with trailing periods and gitflow parent branches", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-gitflow-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    git(["config", "user.email", "test@example.com"]);
+    git(["config", "user.name", "Test"]);
+    fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "src", "base.mjs"), "export const a = 1;\n");
+    git(["add", "."]);
+    git(["commit", "-m", "init"]);
+
+    // Prior unrelated feature committed on develop ahead of main
+    git(["checkout", "-b", "develop"]);
+    fs.writeFileSync(path.join(dir, "src", "prior.mjs"), "export const b = 2;\n");
+    git(["add", "."]);
+    git(["commit", "-m", "feat: prior work on develop"]);
+
+    // Feature branch cut from develop, touching only src/next.mjs (no Scope: header, backticked seam Files:)
+    git(["checkout", "-b", "feature/next"]);
+    fs.writeFileSync(path.join(dir, "src", "next.mjs"), "export const c = 3;\n");
+    git(["add", "."]);
+    git(["commit", "-m", "feat: next feature"]);
+
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const planMd = path.join(plansDir, "next.md");
+    const crit = path.join(plansDir, "next.criteria");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(
+      planMd,
+      [
+        "# next: plan",
+        "",
+        "Branch: feature/next",
+        "Changelog: none — internal test",
+        "",
+        "## 5. Seams",
+        "- [ ] S1 Add next module. Files: `src/next.mjs`. Depends on: none.",
+      ].join("\n") + "\n"
+    );
+    fs.writeFileSync(crit, "ok :: true\n");
+
+    const r = spawnSync("node", [tool, crit, "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}scope-sync {2}\(1 changed file\(s\) within plan scope\)/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

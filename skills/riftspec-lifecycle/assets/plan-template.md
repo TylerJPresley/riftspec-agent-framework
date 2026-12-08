@@ -1,7 +1,8 @@
 # <feature>: plan
 
 Branch: feature/<slug>
-Changelog: <one-line entry for CHANGELOG.md under [Unreleased], or "none — <reason>">
+Scope: <comma-separated paths or globs allowed to change, e.g. src/**, tests/**>
+Changelog: <one-line entry for CHANGELOG.md under Unreleased, or "none — <reason>">
 
 Written for the Implementer and the scripts that check it. State where every command runs. Point to the criteria file and any shared brief.
 

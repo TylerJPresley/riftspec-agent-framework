@@ -27,5 +27,5 @@ Keep the section short and checkable.
 - Nested `AGENTS.md` files are allowed; the nearest file wins (agents.md).
 - Commands live here once; `README.md` and `CONTRIBUTING.md` link to them (owner notes; the sources are silent on repeating).
 - Mistake-driven rules: when an agent repeats a mistake, add one Never or Ask first line that names the exact action, with the owner's direction (owner notes; not stated in the agents.md or GitHub blog sources). Remove a line the agents stopped needing.
-- Keep the `Licenses allowed:` line the `audit` script reads, and the protected paths (setup's choice).
+- Keep the `Licenses allowed:` line the `audit` script reads, optional `## Governing Policies` (`Compliance: required | advisory`) when RFCs/org policies apply, and the protected paths (setup's choice).
 - Agents leave the file unchanged unless directed (setup's choice).
