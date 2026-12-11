@@ -2,7 +2,7 @@
 
 Harness-agnostic framework for AI coding agents—3-ring progressive context, living blueprints, specialist subagents, and deterministic verification gates.
 
-**The Why:** Give every coding harness—especially lighter harnesses driving local models (`pi.dev`, `qwen-code`, `opencode`) as well as cloud harnesses (`kiro`, `claude`, `antigravity`, `gemini`)—frontier-grade execution and anti-wall-of-text communication guidance, paired with independent fresh-context judging and deterministic script gates so models stay strictly on plan instead of dumping unverified walls of text on the human.
+**The Why:** Give every coding harness—especially lighter harnesses driving local models (`pi.dev`, `qwen-code`, `opencode`, `hermes`) as well as cloud harnesses (`kiro`, `claude`, `codex`, `gemini`)—frontier-grade execution and anti-wall-of-text communication guidance, paired with independent fresh-context judging and deterministic script gates so models stay strictly on plan instead of dumping unverified walls of text on the human.
 
 Overview for people: [README.md](README.md).
 
@@ -22,7 +22,7 @@ Pre-flight: run `node gate.mjs` before every commit, and `node scripts/distribut
 
 ## Stack
 
-Node.js 20+ (ES modules `.mjs`, zero external `npm` dependencies, built-in `node:test` runner) and Markdown (`.md`).
+Node.js 20+ (Node.js 22+ recommended for embedded `riftspec-blueprints` scripts; ES modules `.mjs`, zero external `npm` dependencies, built-in `node:test` runner) and Markdown (`.md`).
 
 ## Map
 

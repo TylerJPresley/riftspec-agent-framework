@@ -4,7 +4,11 @@ This changelog records releases of Riftspec Agent Framework. The `Version:` and 
 
 ## Unreleased
 
-- Added `Spike` exploration lane (`spike/*` push guard in `push.mjs` plus triage/lifecycle guidance), non-blocking `INFO blueprint-drift` nudge and advisory `--check` `WARN criteria-strength` lint in `verify-plan.mjs`, and synced append-only external citation guidance in embedded `riftspec-blueprints`.
+- Folded `docs/custom-policies.md` into `README.md` (`## Custom Policies & Team Governance`) and removed the orphan `docs/` directory.
+
+## 0.3.1
+
+- Added `Spike` exploration lane (`spike/*` push guard in `push.mjs` plus triage/lifecycle guidance), non-blocking `INFO blueprint-drift` nudge and advisory `--check` `WARN criteria-strength` lint in `verify-plan.mjs`, and synced embedded `riftspec-blueprints` to `0.2.1` (including append-only external citation guidance).
 
 ## 0.3.0
 

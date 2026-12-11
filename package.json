@@ -1,9 +1,9 @@
 {
   "name": "riftspec-agent-framework",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Harness-agnostic framework for AI coding agents—3-ring progressive context, living blueprints, specialist subagents, and deterministic verification gates.",
   "license": "MIT",
-  "homepage": "https://riftspec.com",
+  "homepage": "https://riftspec.com/agent-framework/",
   "private": true,
   "type": "module",
   "author": "Tyler J Presley",
@@ -12,7 +12,7 @@
     "url": "git+https://github.com/TylerJPresley/riftspec-agent-framework.git"
   },
   "embedded": {
-    "riftspec-blueprints": "0.2.0"
+    "riftspec-blueprints": "0.2.1"
   },
   "engines": {
     "node": ">=20"

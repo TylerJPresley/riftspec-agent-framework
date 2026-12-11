@@ -12,7 +12,7 @@ Rules and execution commands for AI agents live in [AGENTS.md](AGENTS.md). What 
 
 - Branch model: trunk only
 - Release branch: `main`
-- Engineer branches: `dev/<engineer>` (or fork branches for external contributors)
+- Working branches: `feature/<slug>` (or fork branches for external contributors); `spike/<slug>` for throwaway exploration
 - Each logical checklist item in a plan is one commit using Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
 - Maintainer integration pushes run through `node skills/riftspec-lifecycle/scripts/push.mjs --integrate` from a clean tree.
 - Never force-push or delete remote branches; release tags are created by the repository owner.
@@ -24,5 +24,5 @@ Before opening a pull request or integrating to `main`:
 - [ ] `node gate.mjs` passes with zero warnings or leftover temporary files.
 - [ ] `node scripts/distribute.mjs --dry-run` (and `node scripts/distribute.mjs --check` when deployed) succeeds cleanly.
 - [ ] Every changed or added script behavior has a matching test in `tests/*.test.mjs`.
-- [ ] Always-on steering stays within the Ring 1 token budget verified by `node skills/riftspec-lifecycle/scripts/steering-lint.mjs`.
+- [ ] Always-on steering stays within the Ring 1 token budget verified by `node skills/riftspec-lifecycle/scripts/steering-lint.mjs --steering-dir templates --skills-dir skills`.
 - [ ] No secrets, personal paths, or machine-local state are included in the diff.
