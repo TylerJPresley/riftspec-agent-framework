@@ -326,3 +326,61 @@ test("seam Files: without Scope: header handles backticked paths with trailing p
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("emits non-blocking INFO blueprint-drift when source files change in a repo with docs/blueprints/ without touching blueprints", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-drift-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    git(["config", "user.email", "test@example.com"]);
+    git(["config", "user.name", "Test"]);
+    fs.mkdirSync(path.join(dir, "docs", "blueprints"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "docs", "blueprints", "rsb-vision.md"), "# Demo\n");
+    fs.writeFileSync(path.join(dir, "src", "app.mjs"), "export const a = 1;\n");
+    git(["add", "."]);
+    git(["commit", "-m", "init"]);
+    git(["checkout", "-b", "feature/drift-check"]);
+
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const planMd = path.join(plansDir, "drift.md");
+    const crit = path.join(plansDir, "drift.criteria");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(planMd, "# drift: plan\n\nBranch: feature/drift-check\nScope: src/**, docs/blueprints/**\nChangelog: none — test\n");
+    fs.writeFileSync(crit, "run :: node -e \"process.exit(0)\"\n");
+
+    // Source file changed without blueprint edit -> exit 0 + INFO blueprint-drift
+    fs.writeFileSync(path.join(dir, "src", "app.mjs"), "export const a = 2;\n");
+    let r = spawnSync("node", [tool, crit, "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /INFO {2}blueprint-drift/);
+
+    // Blueprint updated too -> exit 0, no blueprint-drift nudge
+    fs.writeFileSync(path.join(dir, "docs", "blueprints", "rsb-vision.md"), "# Demo\n\nUpdated.\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout, /INFO {2}blueprint-drift/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("--check emits advisory WARN criteria-strength when all criteria are static grep/existence checks, silent when behavioral command exists", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-strength-"));
+  try {
+    const weak = path.join(dir, "weak.criteria");
+    fs.writeFileSync(weak, "exists :: test -f README.md\nmentions :: grep -q Riftspec README.md && wc -l README.md\n");
+    const rWeak = spawnSync("node", [tool, weak, "--check"], { cwd: dir, encoding: "utf8" });
+    assert.equal(rWeak.status, 0, rWeak.stdout + rWeak.stderr);
+    assert.match(rWeak.stdout, /WARN {2}criteria-strength/);
+
+    const strong = path.join(dir, "strong.criteria");
+    fs.writeFileSync(strong, "exists :: test -f README.md\nunit :: node --test tests/demo.test.mjs\n");
+    const rStrong = spawnSync("node", [tool, strong, "--check"], { cwd: dir, encoding: "utf8" });
+    assert.equal(rStrong.status, 0, rStrong.stdout + rStrong.stderr);
+    assert.doesNotMatch(rStrong.stdout, /WARN {2}criteria-strength/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

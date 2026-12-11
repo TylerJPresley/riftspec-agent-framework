@@ -70,11 +70,14 @@ Every project's specification lives in `docs/blueprints/` across three zoom laye
 - **Layer 2: Structure (`rsb-structure.md`)** — How the system divides into parts, seams between parts, and scenario paths that realize Vision IDs.
 - **Layer 3: Detail (`rsb-detail-<part>.md`)** — Rules, concepts/states, limits, and construction for a single part.
 
-Unknowns are explicitly marked `Not supplied:`—agents are forbidden from guessing them and instead interview the Owner in structured discovery rounds. When any requirement changes, `riftspec-blueprints-lint.mjs --impact <id>` mechanically identifies every downstream path and rule that must be revisited. To bundle a multi-file stack into one blueprint document preserving IDs, run `riftspec-blueprints.mjs export`; to publish a blueprint (and any supporting references) as prose-first publication Markdown ready for Word or Google Docs, run the `PUBLISH` workflow (`riftspec-blueprints-publish-inventory.mjs` + `riftspec-blueprints-publish-lint.mjs`).
+Unknowns are explicitly marked `Not supplied:`—agents are forbidden from guessing them and instead interview the Owner in structured discovery rounds. Treat the blueprint as a **living steering wheel**, not a one-time upfront freeze: whenever requirements move, you edit the blueprint first and `riftspec-blueprints-lint.mjs --impact <id>` mechanically cascades only the affected downstream paths and rules. To bundle a multi-file stack into one blueprint document preserving IDs, run `riftspec-blueprints.mjs export`; to publish a blueprint (and any supporting references) as prose-first publication Markdown ready for Word or Google Docs, run the `PUBLISH` workflow (`riftspec-blueprints-publish-inventory.mjs` + `riftspec-blueprints-publish-lint.mjs`).
 
 ### 3. The Single Evidence-Gated Development Loop
 
-Planned work moves through five evidence-gated stages. Depending on the harness and task, you or your agent (e.g., Antigravity, Claude Code, Pi) can enter directly at **Stage 1 (Discovery)**—or connect through the situational **Orchestration & Triage** process (Pillar 4) when coordinating multi-part work or fast-path fixes ([`skills/riftspec-lifecycle/references/lifecycle.md`](skills/riftspec-lifecycle/references/lifecycle.md)):
+Adopt only the ceremony your task needs (**Start Small → Scale Up**):
+- **Day 1 / Fast Lanes:** Run **`Small Work`** (`<= 2` files, zero rule/interface changes) directly with no plan overhead, or prototype freely on a throwaway **`Spike`** (`spike/<slug>`, mechanically blocked from merging/pushing by `push.mjs`) and crystallize what works into a blueprint later.
+- **Planned Work (Multi-Session Features):** Moves through five evidence-gated stages ([`skills/riftspec-lifecycle/references/lifecycle.md`](skills/riftspec-lifecycle/references/lifecycle.md)), with `verify-plan.mjs` checking branch/scope sync, emitting a non-blocking `INFO blueprint-drift` nudge when code changes without touching `docs/blueprints/`, and warning (`WARN criteria-strength`) on static-only `.criteria`.
+- **Team / Regulated Scale:** Opt in via `AGENTS.md` and `CONTRIBUTING.md` (`Worktrees: required`, `Compliance: required`, `Merge: pr-required`).
 
 ```mermaid
 flowchart LR

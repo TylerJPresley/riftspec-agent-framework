@@ -2,6 +2,10 @@
 
 This changelog records releases of Riftspec Agent Framework. The `Version:` and `Embedded Riftspec Blueprints:` lines of `skills/riftspec-lifecycle/references/vision.md` are the single source of the framework version and the embedded `riftspec-blueprints` version, and the owner chooses release tags.
 
+## Unreleased
+
+- Added `Spike` exploration lane (`spike/*` push guard in `push.mjs` plus triage/lifecycle guidance), non-blocking `INFO blueprint-drift` nudge and advisory `--check` `WARN criteria-strength` lint in `verify-plan.mjs`, and synced append-only external citation guidance in embedded `riftspec-blueprints`.
+
 ## 0.3.0
 
 - Upgraded embedded `riftspec-blueprints` skill to `0.2.0` (`export` single-file concat subcommand + prose-first `PUBLISH` workflow, `riftspec-blueprints-publish-inventory.mjs`, and `riftspec-blueprints-publish-lint.mjs`).

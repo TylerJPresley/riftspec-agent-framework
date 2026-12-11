@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Push a completed plan's branch to origin: the current branch only, never forced, no tags.
 // usage: node ~/.kiro/skills/riftspec-lifecycle/scripts/push.mjs [--dry-run] [--integrate]
-// It refuses only on bad arguments, no repository or origin, a detached HEAD, a protected
-// branch (main, master, develop) without --integrate, a dirty tree (untracked files that are
+// It refuses only on bad arguments, no repository or origin, a detached HEAD, a spike/*
+// throwaway branch, a protected branch (main, master, develop) without --integrate, a dirty tree (untracked files that are
 // not ignored count), or a failed git push. A diverged origin is refused by git itself and
 // reported as [push]. A gate.mjs in the repo is neither read nor run; the plan's criteria cover it.
 // Exit codes: 0 pushed, dry-run complete, or nothing to push; 1 refused on repository state
@@ -57,6 +57,9 @@ if (!top.ok) refuse(1, "origin", "not inside a git repository");
 process.chdir(top.out);
 const branch = git(["symbolic-ref", "--quiet", "--short", "HEAD"]);
 if (!branch.ok || !branch.out) refuse(1, "branch", "HEAD is detached; check out a branch first");
+if (/^spike\//i.test(branch.out)) {
+  refuse(1, "spike", `${branch.out} is a throwaway spike branch; crystallize into a blueprint and rebuild on feature/<slug>`);
+}
 if (PROTECTED.includes(branch.out) && !integrate) refuse(1, "protected", `${branch.out} is protected; --integrate is the owner's command`);
 if (!git(["remote", "get-url", "origin"]).ok) refuse(1, "origin", "no origin remote is configured");
 if (git(["status", "--porcelain", "--untracked-files=normal"]).out) {

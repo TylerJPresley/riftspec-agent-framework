@@ -371,3 +371,14 @@ test("[protected] check runs before [dirty]", () => {
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /\[protected\]/);
 });
+
+test("[spike] refuses spike/* branches even with --dry-run or --integrate", () => {
+  const ctx = setup({ gate: PASS_GATE, branch: "spike/cache-probe" });
+  commitFile(ctx, "probe.mjs", "console.log(1);\n", "chore: quick spike");
+  for (const args of [[], ["--dry-run"], ["--integrate"]]) {
+    const r = runPlain(ctx.w, ctx.env, args);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /push: REFUSED \[spike\]/);
+    assert.equal(originTip(ctx.origin, ctx.env, "refs/heads/spike/cache-probe"), null);
+  }
+});

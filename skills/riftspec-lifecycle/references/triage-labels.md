@@ -8,6 +8,7 @@ Each item carries one type label and one priority label.
 - `feature`: new behavior a user sees.
 - `task`: internal work with no user-visible change (refactor, tooling, dependency).
 - `docs`: a repo document is missing or out of date.
+- `spike`: time-boxed throwaway exploration in `spike/<slug>` (or `_internal/scratch/`) to de-risk unknowns before writing a blueprint.
 - `question`: a decision or a fact is needed before work can start.
 
 ## Priority
