@@ -66,7 +66,7 @@ Models treat passive `"see docs/foo.md"` links as optional suggestions, yet stuf
 A stale specification is worse than no specification (`A3`). Riftspec embeds **[Riftspec Blueprints](https://riftspec.com/blueprints/)** ([`skills/riftspec-blueprints/`](skills/riftspec-blueprints/SKILL.md), maintained upstream in [`TylerJPresley/riftspec-blueprints`](https://github.com/TylerJPresley/riftspec-blueprints)) as its core specification engine.
 
 Every project's specification lives in `docs/blueprints/` across three zoom layers:
-- **Layer 1: Vision (`rsb-vision.md`)** — Why the subject exists, target audience, Given/When/Then value scenarios (`vision-3.1`), success measures, and limits.
+- **Layer 1: Vision (`rsb-vision.md`)** — Why the subject exists, actors and outsiders, Given/When/Then value scenarios (`vision-3.1`), success measures, and limits.
 - **Layer 2: Structure (`rsb-structure.md`)** — How the system divides into parts, seams between parts, and scenario paths that realize Vision IDs.
 - **Layer 3: Detail (`rsb-detail-<part>.md`)** — Rules, concepts/states, limits, and construction for a single part.
 
