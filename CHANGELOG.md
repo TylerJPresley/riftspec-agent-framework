@@ -4,7 +4,9 @@ This changelog records releases of Riftspec Agent Framework. The `Version:` and 
 
 ## Unreleased
 
-- Synced embedded `riftspec-blueprints` rename of Layer 1 Topic 2 from `Target audience` to `Actors and outsiders`.
+## 0.4.0
+
+- Upgraded embedded `riftspec-blueprints` to `0.3.0` (renaming Layer 1 Topic 2 from `Target audience` to `Actors and outsiders`).
 - Folded `docs/custom-policies.md` into `README.md` (`## Custom Policies & Team Governance`) and removed the orphan `docs/` directory.
 
 ## 0.3.1
