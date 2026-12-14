@@ -4,6 +4,8 @@ This changelog records releases of Riftspec Agent Framework. The `Version:` and 
 
 ## Unreleased
 
+- Added `_internal/backlog.md` as the groomed project queue for unscheduled work items (distinct from `docs/blueprints/questions.md`, `_internal/proposals/`, and `_internal/plans/`), and replaced rigid per-layer question dumps / hard-3 caps with single-plane cognitive-load chat pacing across `templates/AGENTS.md`, `riftspec-architect.md`, `lifecycle.md`, `structure.md`, `roles-and-standing-rules.md`, `discovery-round-template.md`, and embedded `riftspec-blueprints`.
+
 ## 0.4.0
 
 - Upgraded embedded `riftspec-blueprints` to `0.3.0` (renaming Layer 1 Topic 2 from `Target audience` to `Actors and outsiders`).

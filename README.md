@@ -100,7 +100,7 @@ One global specialist roster ([`agents/`](agents/)) governs every project with s
 
 | Role / Specialist | Responsibility | Allowed Writes | Hard Denies |
 |-------------------|----------------|----------------|-------------|
-| **Main Agent (`riftspec-director` persona)** | Team lead & router (enhanced via `templates/AGENTS.md`) | `_internal/handoff.md`, `decisions.md`, `lessons.md`, `plans/archive/**` | Dispatches specialists for Planned Work, Blueprints, Audits & Reviews |
+| **Main Agent (`riftspec-director` persona)** | Team lead & router (enhanced via `templates/AGENTS.md`) | `_internal/handoff.md`, `backlog.md`, `decisions.md`, `lessons.md`, `plans/archive/**` | Dispatches specialists for Planned Work, Blueprints, Audits & Reviews |
 | [`riftspec-architect`](agents/prompts/riftspec-architect.md) | Blueprint architect | `**/rsb-*.md`, `**/*blueprint*.md`, `**/questions.md` | Never guesses `Not supplied:`, no code/tests/plans |
 | [`riftspec-planner`](agents/prompts/riftspec-planner.md) | Systems designer | `_internal/plans/<slug>.md`, `<slug>.criteria`, `proposals/**` | No shell execution, no code/test/doc edits |
 | [`riftspec-implementer`](agents/prompts/riftspec-implementer.md) | Test-first builder | Source code, tests, `gate.mjs`, commits on `feature/<slug>` | Blueprints, `AGENTS.md`, `README.md`, `*.{review,security,compliance}.md` |
@@ -114,6 +114,7 @@ One global specialist roster ([`agents/`](agents/)) governs every project with s
 
 Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or `/tmp`):
 - **`handoff.md` (`progress.mjs` & `ctx.mjs`):** A `<6000`-character state checkpoint read automatically at session start and updated before context fullness crosses `30%`.
+- **`backlog.md`:** Groomed running list of unscheduled work items, bugs, and follow-ups awaiting triage (`Spike`, `Small Work`, or `Planned Work`), keeping large item queues out of chat while keeping `docs/blueprints/questions.md` focused on spec blanks and `_internal/plans/` on active builds.
 - **`lessons.md` (`lessons.mjs`):** Tracks recurring friction. When a pattern is recorded 3 times (`READY`), a retrospective promotes it into a deterministic script check first, a doc/skill second, and an always-on steering rule only as a last resort.
 - **`research/` (`research-index.mjs`):** Durable cache of primary sources and cited findings verified by SHA-256 hash so future sessions never pay tokens to re-research the same API or library.
 - **Zero-Dependency Verification Scripts ([`skills/riftspec-lifecycle/scripts/`](skills/riftspec-lifecycle/scripts/) & [`skills/riftspec-security-audit/scripts/`](skills/riftspec-security-audit/scripts/)):** Pure Node.js (`.mjs`) tools (`verify-plan.mjs`, `test-diff.mjs`, `audit.mjs`, `steering-lint.mjs`, `push.mjs`, `progress.mjs`, `lessons.mjs`, `research-index.mjs`, `ctx.mjs`) execute all mechanical checks with zero external `npm` packages.

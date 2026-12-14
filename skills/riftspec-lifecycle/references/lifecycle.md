@@ -16,17 +16,25 @@ Triage and multi-agent orchestration (`riftspec-director` or the lead agent) for
 
 ### Small Work (Fast Path — Hard Mechanical Ceiling)
 - **Qualifies only when:** The diff touches **`<= 2` code/test files** (e.g., a 1-file fix plus its new regression test) **or is pure doc/prose alignment** (in `README.md`, `CHANGELOG.md`, `docs/`, `steering/`, or `skills/`, regardless of doc file count) that changes no rule, permission, or limit, weakens or deletes **`0` existing tests**, and leaves behavior contracts, blueprints (`rsb-*.md` — which belong to Stage 1 Discovery), public interfaces/CLI flags, permissions, security settings, `gate.mjs`, `package.json`, and data schemas completely unchanged.
-- **Loop:** Execute directly (or route to a single specialist), run the single check that covers it (`steering-lint.mjs` for steering/skills, `node gate.mjs` or affected test for code), update `CHANGELOG.md` if user-visible, commit directly on `dev/<engineer>`, and report.
+- **Loop:** Execute directly (or route to a single specialist), run the single check that covers it (`steering-lint.mjs` for steering/skills, `node gate.mjs` or affected test for code), update `CHANGELOG.md` if user-visible, mark/remove any matching item in `_internal/backlog.md` if present, commit directly on `dev/<engineer>`, and report.
 - **Escalation rule:** The moment a code task touches `>= 3` files, modifies/weakens an existing test, or alters behavior contracts, rules, permissions, or limits, it is **mechanically Planned Work**. Never downgrade Planned Work on a guess.
 
 ### Planned Work (Full Feature Loop)
 - **Qualifies when:** Anything larger than Small Work, or any change that adds, removes, or loosens a rule, permission, limit, behavior, interface, or data model.
 - **Organization:** Work is organized into self-standing **Features**. Each feature is a complete, standalone outcome carried by one plan (`_internal/plans/<slug>.md`). When a feature closes, the system works cleanly without needing any later feature.
-- **Backlog Triage (when sorting multiple incoming items):**
-  1. Create one item per distinct problem/request (merge duplicates).
-  2. Title each item by the gap: what exists vs. what is intended.
-  3. Apply one type label and one priority label from `~/.agents/skills/riftspec-lifecycle/references/triage-labels.md` (security reports take highest priority).
-  4. Order by priority, then by the smallest item that unblocks the most downstream work.
+
+### Backlog Triage (`_internal/backlog.md`)
+Keep the four queue/work homes strictly distinct:
+- `docs/blueprints/questions.md` — spec blanks (`Not supplied:`), layer alignment, and intent questions.
+- `_internal/backlog.md` — unscheduled project work items, bugs, and audit follow-ups awaiting triage into `Spike`, `Small Work`, or `Planned Work` (statuses: `open`, `promoted:<slug>`, `done`, `dropped`).
+- `_internal/proposals/<slug>.md` — detailed design/RFC or steering/skill/script promotion proposals awaiting Owner sign-off (optionally linked by one line in `_internal/backlog.md`).
+- `_internal/plans/<slug>.md` — approved Planned Work currently in flight.
+
+When sorting or grooming `_internal/backlog.md`:
+1. Create one item per distinct problem/request (merge duplicates) and title each item by the gap: what exists vs. what is intended.
+2. Apply one type label and one priority label from `~/.agents/skills/riftspec-lifecycle/references/triage-labels.md` (security reports take highest priority).
+3. Order by priority, then by the smallest item that unblocks the most downstream work, and pace chat triage to one narrow topic/plane at a time rather than dumping the entire backlog in chat.
+4. Groom continuously: whenever an item is promoted to `_internal/plans/<slug>.md` or completed via Small Work / Feature Close-Out, mark it `promoted:<slug>` / `done` (or prune closed/duplicate items) so `_internal/backlog.md` holds only live unscheduled work.
 
 ---
 
@@ -34,9 +42,11 @@ Triage and multi-agent orchestration (`riftspec-director` or the lead agent) for
 
 Before designing or building anything non-trivial, fill the blanks in the blueprint with the Owner's intent.
 
-1. **Frontier Discovery:**
-   - Ask only questions whose upstream prerequisites are already settled.
-   - Group open questions into rounds using `~/.agents/skills/riftspec-lifecycle/assets/discovery-round-template.md` (or `~/.agents/skills/riftspec-lifecycle/assets/questionnaire-template.md` when blocked on an external stakeholder).
+1. **Frontier Discovery & Guided-Tour Single-Plane Pacing:**
+   - Park the full open agenda in `docs/blueprints/questions.md` first (one atomic row per question). After each Owner reply, immediately update the answered rows in `questions.md` (`answered` or `not decided`) and confirm what was banked in 1 line (`Recorded:`) before moving on.
+   - Ask only questions whose upstream prerequisites are already settled; never ask Layer 3 part questions in the same turn as unsettled Layer 1–2 alignment checks, never mix two parts, and **never try to finish a dense Layer 3 part in one turn** (split dense parts into narrow sub-topics: Construction/Addressing → Rules/Guardrails → Limits → Risks/Costs, announcing "one small topic at a time," never "one part per turn").
+   - Structure each round using `~/.agents/skills/riftspec-lifecycle/assets/discovery-round-template.md` (`Recorded:` → `### Decisions` → `Focus:` with part/sub-topic and queue count + 1-line orientation → flat items → shorthand reply cue) or `~/.agents/skills/riftspec-lifecycle/assets/questionnaire-template.md` when blocked on an offline external stakeholder.
+   - Size each round to reply effort (`1–2` heavy trade-offs, or `~3–5` tightly coupled quick checks on that narrow plane): use `a*`/`b`/`c defer` for choices and greenfield defaults, and a crisp 1-line fill cue + `defer` (never an invented guess) for Owner-only real-world facts—never bundling unrelated sub-questions under one number.
    - Look up codebase and documentation facts yourself (or via `riftspec-researcher`); ask the Owner only for **intent, direction, and product decisions**.
    - Push fuzzy terms until they have a testable definition. When two requirements collide, quote both and ask the Owner to resolve the contradiction.
 2. **Updating the Blueprint (`riftspec-blueprints`):**
@@ -155,7 +165,7 @@ When `node ~/.agents/skills/riftspec-lifecycle/scripts/verify-plan.mjs --require
 
 ### Feature Close-Out Sequence (Connected Orchestration Process)
 Once Stage 5 (`riftspec-documenter`) completes:
-1. **Archive Plan & Update Handoff:** `riftspec-director` moves `_internal/plans/<slug>.*` to `_internal/plans/archive/` (after PR merge when `Merge: pr-required`, or before squash-merge when `Merge: local`) and updates `_internal/handoff.md` (`node ~/.agents/skills/riftspec-lifecycle/scripts/progress.mjs`).
+1. **Archive Plan, Groom Backlog & Update Handoff:** `riftspec-director` moves `_internal/plans/<slug>.*` to `_internal/plans/archive/` (after PR merge when `Merge: pr-required`, or before squash-merge when `Merge: local`), marks/prunes the completed item in `_internal/backlog.md` if present, and updates `_internal/handoff.md` (`node ~/.agents/skills/riftspec-lifecycle/scripts/progress.mjs`).
 2. **Integrate or Open PR (per `Merge:` in `CONTRIBUTING.md`):**
    - **`Merge: local` (default):** `riftspec-director` switches to `dev/<engineer>`, squash-merges `feature/<slug>` as one atomic commit (commit title = plan's one-sentence outcome; body = completed checklist items), removes any sibling worktree (`git worktree remove ../<repo>-wt-<slug>`), and deletes the feature branch (`git branch -D feature/<slug>`). Then run safe push:
      ```bash

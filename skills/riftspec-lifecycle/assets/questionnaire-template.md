@@ -1,6 +1,6 @@
 # Questionnaire template
 
-Fill one block per question. Keep each question standing on its own, so the reader can answer without the surrounding context.
+Fill one block per question (offline external-stakeholder format, using plain `(Recommended)` labels rather than chat `a*` shorthand). Keep each question standing on its own, so the reader can answer without the surrounding context.
 
 ```
 # Questions on <topic>

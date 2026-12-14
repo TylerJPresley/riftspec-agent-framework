@@ -27,7 +27,7 @@ Intent: every cycle moves one measured number toward the owner's goal, and a cha
 - Add to the harness corpus each case a test shows it lacked.
 
 ## Autonomy
-Park the owner's decisions (standard rules, permissions, anything outward) in one block of three or fewer, and keep working on everything else. When the owner says to apply the recommendations, apply the recommended option of each block, log each line in the decisions file for veto, and stop only for permission changes and outward actions.
+Park open owner decisions (standard rules, permissions, anything outward) in `_internal/backlog.md` (linking detailed rule/skill changes in `_internal/proposals/<slug>.md`), surface one narrow topic/plane per chat turn sized to reply effort (`1–2` heavy trade-offs, or `~3–5` tightly coupled quick checks with `a*`, `b`, `c` options), and keep working on everything else. When the owner says to apply the recommendations, apply the recommended option of each block, log each line in the decisions file for veto, and stop only for permission changes and outward actions.
 
 ## Limits
 - A friction entry becomes a rule only after a re-run shows it removes that friction.

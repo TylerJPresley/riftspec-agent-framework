@@ -56,10 +56,12 @@ When starting work in a project that lacks `README.md`, `CONTRIBUTING.md`, `AGEN
    - For `README.md`: read `~/.agents/skills/riftspec-lifecycle/assets/readme-guide.md` and copy `~/.agents/skills/riftspec-lifecycle/assets/README.template.md`.
    - For `gate.mjs`: copy `~/.agents/skills/riftspec-lifecycle/assets/gate.template.mjs` and populate the project's real checks.
 3. **Fill from real project sources:** Inspect `package.json`, build files, and existing docs to fill every placeholder. Ask once for any fact not present in the repo.
-4. **Resolve missing Git facts:** When a git repo's `CONTRIBUTING.md` lacks a `## Git` section, ask the Owner in one round of at most three questions with recommended defaults:
+4. **Resolve missing Git facts:** When a git repo's `CONTRIBUTING.md` lacks a `## Git` section, ask the Owner in one quick-check round on the `CONTRIBUTING.md ## Git` plane with recommended defaults:
    - `1.` Branch model: `a*` gitflow (`main` + `develop` + `dev/<engineer>`) or `b` trunk only (`main` + `dev/<engineer>`).
    - `2.` Release and integration branch names (default: `main` and `develop`).
-   - `3.` Engineer branch pattern (default: `dev/<engineer>` derived from `git config user.name`), worktree mode (default: `Worktrees: recommended` at `../<repo>-wt-<slug>`), and merge mode (default: `Merge: local`, or `pr-required` for human-approved PRs).
+   - `3.` Engineer branch pattern (default: `dev/<engineer>` derived from `git config user.name`).
+   - `4.` Worktree mode (default: `Worktrees: recommended` at `../<repo>-wt-<slug>`).
+   - `5.` Merge mode (default: `Merge: local`, or `pr-required` for human-approved PRs).
    Write the confirmed answers to `## Git` in `CONTRIBUTING.md`.
 5. **Shared Markdown rules for project files:**
    - Structure comes from headings; bold and italics carry no structural weight (except the bold agents pointer line at the top of `README.md`).
@@ -73,6 +75,7 @@ All working state lives inside `<project>/_internal/` (gitignored), never in `/t
 ```text
 <project>/_internal/
 ├── handoff.md          # Short active state note (<6000 chars) read at session start (managed via progress.mjs)
+├── backlog.md          # Groomed unscheduled work items (`open`, `promoted:<slug>`, `done`, `dropped`), distinct from `questions.md` and `proposals/`
 ├── decisions.md        # Append-only log: one dated line per agent decision with reason
 ├── lessons.md          # Recurring mistake tracker (managed via lessons.mjs; promoted at count >= 3)
 ├── plans/              # Active feature plans and independent verification verdicts
@@ -82,7 +85,7 @@ All working state lives inside `<project>/_internal/` (gitignored), never in `/t
 │   ├── <slug>.security.md # Security Reviewer report (first line PASS, FAIL, or ESCALATE)
 │   ├── <slug>.compliance.md # Optional Compliance Reviewer verdict (first line PASS, FAIL, or ESCALATE)
 │   └── archive/        # Closed or dropped plans moved here upon feature completion
-├── proposals/          # Proposed steering/skill/script improvements waiting for Owner approval
+├── proposals/          # Detailed change proposals (RFCs, steering/skill/script promotions) awaiting Owner sign-off (optionally linked from backlog.md)
 ├── research/           # Durable research cache (managed via research-index.mjs)
 │   ├── index.md        # Generated index of all cached sources and findings
 │   ├── sources/        # Fetched external docs or local file snapshots with frontmatter & sha256

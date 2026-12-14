@@ -24,6 +24,7 @@ Scope: <read-only | docs-only | blueprint-only | small-work | plan:<slug>>
 ## Artifacts
 - Files: <paths changed or added>
 - Plan: <path>
+- Queues: <docs/blueprints/questions.md / _internal/backlog.md open counts, if active>
 - Research: <paths or index entries>
 - Verify: <the command(s) that check the work>
 ```
