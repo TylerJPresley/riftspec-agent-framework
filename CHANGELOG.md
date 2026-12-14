@@ -2,9 +2,11 @@
 
 This changelog records releases of Riftspec Agent Framework. The `Version:` and `Embedded Riftspec Blueprints:` lines of `skills/riftspec-lifecycle/references/vision.md` are the single source of the framework version and the embedded `riftspec-blueprints` version, and the owner chooses release tags.
 
-## Unreleased
+## 0.5.0
 
-- Added `_internal/backlog.md` as the groomed project queue for unscheduled work items (distinct from `docs/blueprints/questions.md`, `_internal/proposals/`, and `_internal/plans/`), and replaced rigid per-layer question dumps / hard-3 caps with single-plane cognitive-load chat pacing across `templates/AGENTS.md`, `riftspec-architect.md`, `lifecycle.md`, `structure.md`, `roles-and-standing-rules.md`, `discovery-round-template.md`, and embedded `riftspec-blueprints`.
+- Upgraded embedded `riftspec-blueprints` to `0.4.0` (single-plane guided-tour pacing with `questions.md`, plus `docs/lint.md` and `README.md` fixes).
+- Added `_internal/backlog.md` as the groomed project queue for unscheduled work items (distinct from `docs/blueprints/questions.md`, `_internal/proposals/`, and `_internal/plans/`), updated `handoff-template.md` (`Queues:`) and `questionnaire-template.md` (offline external-stakeholder format), and replaced rigid per-layer question dumps / hard-3 caps with single-plane cognitive-load chat pacing across `templates/AGENTS.md`, `riftspec-architect.md`, `lifecycle.md`, `structure.md`, `roles-and-standing-rules.md`, `discovery-round-template.md`, and embedded `riftspec-blueprints`.
+- Aligned `progress.mjs` (and `tests/progress.test.mjs`) with the harness-neutral `handoff-template.md` schema (`Decisions made`, `Decisions open`, `Artifacts` with `Queues:`), scoped `ctx.mjs` and the session-start hook accurately as Kiro CLI–only, clarified Hermes `delegate_task` capability tiering, and resolved documentation drift across `README.md`, `CONTRIBUTING.md`, `vision.md`, `structure.md`, `lifecycle.md`, and `roles-and-standing-rules.md`.
 
 ## 0.4.0
 

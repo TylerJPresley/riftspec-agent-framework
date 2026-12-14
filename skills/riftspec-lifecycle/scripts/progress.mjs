@@ -1,19 +1,19 @@
 #!/usr/bin/env node
-// Session tracker: _internal/handoff.md in the directory Kiro was started from.
+// Session tracker: _internal/handoff.md in the target project directory.
 //   progress.mjs show [--full]        print the tracker, Log trimmed to the last 5 lines unless --full (creates it from the template if missing)
 //   progress.mjs log "text"           append a dated line to Log and refresh 'Last updated'
-//   progress.mjs set <Section>        replace a section's body with stdin (Goal | State | Next step | Decisions pending | Pointers)
+//   progress.mjs set <Section>        replace a section's body with stdin (Goal | State | Next step | Decisions made | Decisions open | Artifacts)
 //   progress.mjs path                 print the tracker path
-// Directory = --project DIR or the current directory. The tracker lives under _internal/, which Kiro excludes from git.
+// Directory = --project DIR or the current directory. The tracker lives under _internal/, which is excluded from git.
 import fs from "node:fs"; import path from "node:path"; import { spawnSync } from "node:child_process";
 const args = process.argv.slice(2); const pi = args.indexOf("--project");
 const start = pi >= 0 ? args.splice(pi, 2)[1] : process.cwd();
 const root = path.resolve(start);
 const slug = path.basename(root).toLowerCase().replace(/[^a-z0-9._-]/g, "-");
 const internal = path.join(root, "_internal"); const file = path.join(internal, "handoff.md");
-const SECTIONS = ["Goal", "State", "Next step", "Decisions pending", "Pointers", "Log"];
-const SETTABLE = SECTIONS.slice(0, 5);
-const template = () => `# ${slug} - handoff (Kiro-side; not part of the project)\n\nLast updated: ${new Date().toISOString().slice(0, 10)}\n\n## Goal\n(empty)\n\n## State\n(empty)\n\n## Next step\n(empty)\n\n## Decisions pending\n(none)\n\n## Pointers\n(empty)\n\n## Log\n`;
+const SECTIONS = ["Goal", "State", "Next step", "Decisions made", "Decisions open", "Artifacts", "Log"];
+const SETTABLE = SECTIONS.slice(0, 6);
+const template = () => `# ${slug} - handoff\n\nLast updated: ${new Date().toISOString().slice(0, 10)}\n\n## Goal\n(empty)\n\n## State\nScope: (unset)\n(empty)\n\n## Next step\n(empty)\n\n## Decisions made\n(none)\n\n## Decisions open\n(none)\n\n## Artifacts\n- Files: (none)\n- Plan: (none)\n- Queues: (none)\n- Research: (none)\n- Verify: (none)\n\n## Log\n`;
 // Keep _internal/ out of the project's git history without touching tracked files.
 const excludeInternal = () => {
   if (!fs.existsSync(path.join(root, ".git"))) return;

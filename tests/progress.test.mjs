@@ -17,8 +17,13 @@ test("creates handoff in _internal", () => {
   assert.equal(r.status, 0);
   assert.ok(fs.existsSync(file(p)), "handoff.md exists under _internal");
   assert.doesNotMatch(r.stdout, /\.kiro\/progress\.md/);
-  for (const s of ["## Goal", "## State", "## Next step", "## Decisions pending", "## Pointers", "## Log"])
-    assert.match(fs.readFileSync(file(p), "utf8"), new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  const body = fs.readFileSync(file(p), "utf8");
+  assert.doesNotMatch(body, /Kiro-side/);
+  assert.match(body, /^# .+ - handoff$/m);
+  for (const s of ["## Goal", "## State", "## Next step", "## Decisions made", "## Decisions open", "## Artifacts", "## Log"])
+    assert.match(body, new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(body, /## State\nScope:/);
+  assert.match(body, /- Queues:/);
   fs.rmSync(p, { recursive: true, force: true });
 });
 
@@ -48,10 +53,16 @@ test("log appends", () => {
 test("set replaces a section", () => {
   const p = mkproj();
   run(p, ["show"]);
-  const r = run(p, ["set", "State"], "working on step three");
+  const r = run(p, ["set", "State"], "Scope: small-work\nworking on step three");
   assert.equal(r.status, 0);
+  const r2 = run(p, ["set", "Decisions open"], "- Pick default timeout — a* 30s");
+  assert.equal(r2.status, 0);
+  const r3 = run(p, ["set", "Artifacts"], "- Files: progress.mjs\n- Queues: 0 open");
+  assert.equal(r3.status, 0);
   const t = fs.readFileSync(file(p), "utf8");
-  assert.match(t, /## State\nworking on step three/);
+  assert.match(t, /## State\nScope: small-work\nworking on step three/);
+  assert.match(t, /## Decisions open\n- Pick default timeout — a\* 30s/);
+  assert.match(t, /## Artifacts\n- Files: progress\.mjs\n- Queues: 0 open/);
   fs.rmSync(p, { recursive: true, force: true });
 });
 
@@ -62,6 +73,8 @@ test("set rejects unknown section", () => {
   assert.equal(r.status, 2);
   const r2 = run(p, ["set", "Nonexistent"], "no");
   assert.equal(r2.status, 2);
+  const r3 = run(p, ["set", "Pointers"], "no");
+  assert.equal(r3.status, 2);
   fs.rmSync(p, { recursive: true, force: true });
 });
 

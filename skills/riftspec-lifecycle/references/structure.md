@@ -19,11 +19,11 @@ riftspec-agent-framework/
 │   └── opencode/       # OpenCode subagents (8 specialists: riftspec-*.md)
 ├── hooks/              # Kiro SessionStart handoff hook (riftspec-handoff-start.json)
 ├── skills/             # Ring 2 & Ring 3: Self-contained capability routers (SKILL.md + references/ + assets/ + scripts/)
-│   ├── riftspec-blueprints/       # 3-layer specification standard, guides, templates, linter, and publish tool
+│   ├── riftspec-blueprints/       # 3-layer specification standard, guides, templates, linter, export & publish tools
 │   ├── riftspec-lifecycle/        # Master lifecycle router:
 │   │   ├── references/          # vision.md, structure.md, lifecycle.md, roles-and-standing-rules.md, engineering-craft.md
 │   │   ├── assets/              # Starter templates (AGENTS, CONTRIBUTING, README, gate.mjs, plan, handoff, discovery)
-│   │   └── scripts/             # verify-plan.mjs, test-diff.mjs, progress.mjs, lessons.mjs, research-index.mjs, push.mjs, ctx.mjs
+│   │   └── scripts/             # verify-plan.mjs, test-diff.mjs, steering-lint.mjs, progress.mjs, lessons.mjs, research-index.mjs, push.mjs, ctx.mjs
 │   ├── riftspec-security-audit/   # references/{security-and-audit.md, audit-ecosystems.md} + scripts/audit.mjs
 │   ├── riftspec-diagnosing-bugs/  # Fast-feedback bug reproduction & root-cause workflow
 │   ├── riftspec-optimization-loop/# Measure-change-verify optimization loop
@@ -41,7 +41,7 @@ Every project repository separates human governance, agent execution rules, prod
 | `docs/blueprints/` | `riftspec-architect` (with Owner approval) | Product specifications in `riftspec-blueprints` format (`rsb-vision.md`, `rsb-structure.md`, `rsb-detail-<part>.md`, or single blueprint file) plus `questions.md`. Configurable in `AGENTS.md` via `Riftspec Blueprints Directory:`. |
 | `AGENTS.md` | `riftspec-documenter` (only on Owner direction) | Agent execution rules: exact build/test/lint commands with flags, tech stack, directory map, conventions, license allow-list (`Licenses allowed:`), optional `## Governing Policies` (`Compliance: required \| advisory`), and boundaries (`Always`, `Ask first`, `Never`). Links to `CONTRIBUTING.md`. |
 | `CONTRIBUTING.md` | `riftspec-documenter` (with Owner approval) | Human workflow and governance binding every contributor (human or agent): `## Git` branch model (`gitflow` or `trunk only`), engineer branch pattern (`dev/<engineer>`), worktree policy (`Worktrees: recommended \| required \| off`), merge mode (`Merge: local \| pr-required`), PR checklist, testing bar, and dependency rules. |
-| `README.md` | `riftspec-documenter` | For people: what the project is, installation, and usage. Carries the bold agents pointer line right after the title linking to `AGENTS.md` and `CONTRIBUTING.md`. |
+| `README.md` | `riftspec-documenter` | For people: what the project is, installation, and usage. Carries the bold agents pointer line right after the title linking to `AGENTS.md`. |
 | `gate.mjs` | `riftspec-implementer` (reviewed by `riftspec-reviewer`) | Executable root project quality gate (`node gate.mjs`). Runs typecheck, lint, and tests; exits `0` on pass. Any loosening requires explicit Owner approval. |
 | `_internal/` | All agents (by write scope) | Gitignored working folder ("the thinking folder") holding cross-session continuity and verification verdicts. Never shipped. |
 
@@ -109,4 +109,4 @@ Run scripts from the target project's working directory (`node ~/.agents/skills/
 | `research-index.mjs` | Rebuilds and validates `_internal/research/index.md` frontmatter and dates. | `node ~/.agents/skills/riftspec-lifecycle/scripts/research-index.mjs [--check]` |
 | `steering-lint.mjs` | Lints `templates/` (or `steering/`) (`Intent:`/`Applies:` headers, duplicate 60+ char lines) and `skills/` frontmatter. | `node ~/.agents/skills/riftspec-lifecycle/scripts/steering-lint.mjs` |
 | `push.mjs` | Safely pushes a completed branch to `origin` from a clean tree (refuses `main`/`develop` without `--integrate`, never forces). | `node ~/.agents/skills/riftspec-lifecycle/scripts/push.mjs [--dry-run] [--integrate]` |
-| `ctx.mjs` | Reports active session context utilization percentage and reset recommendation. | `node ~/.agents/skills/riftspec-lifecycle/scripts/ctx.mjs` |
+| `ctx.mjs` | Kiro CLI–only: inspects `~/.kiro/sessions/cli` to report active session context utilization percentage and reset recommendation (other harnesses use their native context indicator). | `node ~/.agents/skills/riftspec-lifecycle/scripts/ctx.mjs` |

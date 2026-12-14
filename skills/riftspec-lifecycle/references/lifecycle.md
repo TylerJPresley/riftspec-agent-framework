@@ -16,7 +16,7 @@ Triage and multi-agent orchestration (`riftspec-director` or the lead agent) for
 
 ### Small Work (Fast Path — Hard Mechanical Ceiling)
 - **Qualifies only when:** The diff touches **`<= 2` code/test files** (e.g., a 1-file fix plus its new regression test) **or is pure doc/prose alignment** (in `README.md`, `CHANGELOG.md`, `docs/`, `steering/`, or `skills/`, regardless of doc file count) that changes no rule, permission, or limit, weakens or deletes **`0` existing tests**, and leaves behavior contracts, blueprints (`rsb-*.md` — which belong to Stage 1 Discovery), public interfaces/CLI flags, permissions, security settings, `gate.mjs`, `package.json`, and data schemas completely unchanged.
-- **Loop:** Execute directly (or route to a single specialist), run the single check that covers it (`steering-lint.mjs` for steering/skills, `node gate.mjs` or affected test for code), update `CHANGELOG.md` if user-visible, mark/remove any matching item in `_internal/backlog.md` if present, commit directly on `dev/<engineer>`, and report.
+- **Loop:** Execute directly (or route to a single specialist), run the single check that covers it (`steering-lint.mjs` for steering/skills, `node gate.mjs` or affected test for code), update `CHANGELOG.md` if user-visible, mark/remove any matching item in `_internal/backlog.md` if present, commit on the project's base/integration branch from `CONTRIBUTING.md` (`dev/<engineer>` under gitflow, or `main` under trunk-only when explicitly authorized; otherwise `feature/<slug>`), and report.
 - **Escalation rule:** The moment a code task touches `>= 3` files, modifies/weakens an existing test, or alters behavior contracts, rules, permissions, or limits, it is **mechanically Planned Work**. Never downgrade Planned Work on a guess.
 
 ### Planned Work (Full Feature Loop)
@@ -160,14 +160,14 @@ When `node ~/.agents/skills/riftspec-lifecycle/scripts/verify-plan.mjs --require
 - `CONTRIBUTING.md` (`## Git`) sets the project overrides:
   - **Branch model:** `gitflow` (default: `main`, `develop`, `dev/<engineer>`, local `feature/<slug>`) or `trunk only` (`main`, `feature/<slug>`).
   - **Worktrees:** `recommended` (default for Planned Work, using sibling path `../<repo>-wt-<slug>`), `required` (every Planned Work feature must run in its own worktree), or `off`.
-  - **Merge mode:** `local` (default solo flow: squash-merge `feature/<slug>` into `dev/<engineer>`) or `pr-required` (human-in-the-loop PR approval: push `feature/<slug>`, open a PR with plan outcome + review/compliance verdicts + AI disclosure, and **stop**—agents never merge locally or run `gh pr merge`).
+  - **Merge mode:** `local` (default solo flow: squash-merge `feature/<slug>` into the project's base/integration branch from `CONTRIBUTING.md` — `dev/<engineer>` under gitflow, or `main` under trunk-only) or `pr-required` (human-in-the-loop PR approval: push `feature/<slug>`, open a PR with plan outcome + review/compliance verdicts + AI disclosure, and **stop**—agents never merge locally or run `gh pr merge`).
 - Never commit directly to `main` or `develop` unless explicitly commanded by the Owner. Never create git tags (tagging is the Owner's alone). Never rewrite pushed history (fix forward with a new commit).
 
 ### Feature Close-Out Sequence (Connected Orchestration Process)
 Once Stage 5 (`riftspec-documenter`) completes:
 1. **Archive Plan, Groom Backlog & Update Handoff:** `riftspec-director` moves `_internal/plans/<slug>.*` to `_internal/plans/archive/` (after PR merge when `Merge: pr-required`, or before squash-merge when `Merge: local`), marks/prunes the completed item in `_internal/backlog.md` if present, and updates `_internal/handoff.md` (`node ~/.agents/skills/riftspec-lifecycle/scripts/progress.mjs`).
 2. **Integrate or Open PR (per `Merge:` in `CONTRIBUTING.md`):**
-   - **`Merge: local` (default):** `riftspec-director` switches to `dev/<engineer>`, squash-merges `feature/<slug>` as one atomic commit (commit title = plan's one-sentence outcome; body = completed checklist items), removes any sibling worktree (`git worktree remove ../<repo>-wt-<slug>`), and deletes the feature branch (`git branch -D feature/<slug>`). Then run safe push:
+   - **`Merge: local` (default):** `riftspec-director` switches to the project's base/integration branch from `CONTRIBUTING.md` (`dev/<engineer>` under gitflow, or `main` under trunk-only), squash-merges `feature/<slug>` as one atomic commit (commit title = plan's one-sentence outcome; body = completed checklist items), removes any sibling worktree (`git worktree remove ../<repo>-wt-<slug>`), and deletes the feature branch (`git branch -D feature/<slug>`). Then run safe push:
      ```bash
      node ~/.agents/skills/riftspec-lifecycle/scripts/push.mjs --dry-run && node ~/.agents/skills/riftspec-lifecycle/scripts/push.mjs
      ```

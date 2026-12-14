@@ -92,12 +92,12 @@ Every agent in `~/.agents` enforces these standing rules on every turn:
 
 ## 5. Context Management, Handoffs, Research Cache & Retrospectives
 
-1. **Context Budget & Handoffs (`ctx.mjs` & `progress.mjs`):**
-   - Check context fullness once per work item (`node ~/.agents/skills/riftspec-lifecycle/scripts/ctx.mjs`).
+1. **Context Budget & Handoffs (`progress.mjs`; `ctx.mjs` for Kiro CLI):**
+   - Check context fullness once per work item (on Kiro CLI, run `node ~/.agents/skills/riftspec-lifecycle/scripts/ctx.mjs`, which inspects `~/.kiro/sessions/cli`; on other harnesses, use the harness's native context indicator).
    - `< 25%`: Proceed normally.
    - `25% – 29%`: Finish current item, keep replies minimal, and inform the Owner a session reset will pay off soon.
    - `>= 30%` (or before compaction degrades recall): Start no new work item. Write `_internal/handoff.md` using `~/.agents/skills/riftspec-lifecycle/assets/handoff-template.md` (`node ~/.agents/skills/riftspec-lifecycle/scripts/progress.mjs`) so a fresh session resumes with zero lost state.
-   - Every session starts by reading `_internal/handoff.md` and updates it after each completed work item.
+   - Every session starts by reading `_internal/handoff.md` (via the native `riftspec-handoff-start.json` hook in Kiro and Ring 1 startup guidance elsewhere) and updates it after each completed work item.
 2. **Research Cache (`_internal/research/`):**
    - Separate raw sources (`_internal/research/sources/<slug>.md`) from synthesized findings (`_internal/research/findings/<slug>.md`).
    - Every file carries YAML frontmatter required by `~/.agents/skills/riftspec-lifecycle/references/research-cache-format.md` (`origin`, `date`, `question`, `summary`, plus `sha256` for local files or `from: [<source-slug>]` for findings).
