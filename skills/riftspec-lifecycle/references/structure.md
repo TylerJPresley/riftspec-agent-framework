@@ -19,17 +19,17 @@ riftspec-agent-framework/
 │   └── opencode/       # OpenCode subagents (8 specialists: riftspec-*.md)
 ├── hooks/              # Kiro hooks: SessionStart handoff (riftspec-handoff-start.json) & PreToolUse guard (riftspec-guard-pretool.json)
 ├── skills/             # Ring 2 & Ring 3: Self-contained capability routers (SKILL.md + references/ + assets/ + scripts/)
-│   ├── riftspec-blueprints/       # 3-layer specification standard, guides, templates, linter, export & publish tools
+│   ├── riftspec-blueprints/       # 3-layer specification standard, guides, templates, extract, linter, export & publish tools
 │   ├── riftspec-lifecycle/        # Master lifecycle router:
 │   │   ├── references/          # vision.md, structure.md, lifecycle.md, stage-1-discovery.md..stage-5-closeout.md, roles-and-standing-rules.md, engineering-craft.md
 │   │   ├── assets/              # Starter templates (AGENTS, CONTRIBUTING, README, gate.mjs, plan, handoff, discovery)
-│   │   └── scripts/             # verify-plan.mjs, test-diff.mjs, worktree.mjs, hook-helper.mjs, steering-lint.mjs, progress.mjs, lessons.mjs, research-index.mjs, push.mjs, ctx.mjs
+│   │   └── scripts/             # verify-plan.mjs, test-diff.mjs, worktree.mjs, hook-helper.mjs, steering-lint.mjs, progress.mjs, lessons.mjs, research-index.mjs, push.mjs, ctx.mjs, kiro-usage.mjs, usage-breakdown.mjs
 │   ├── riftspec-security-audit/   # references/{security-and-audit.md, audit-ecosystems.md} + scripts/audit.mjs
 │   ├── riftspec-diagnosing-bugs/  # Fast-feedback bug reproduction & root-cause workflow
 │   ├── riftspec-optimization-loop/# Measure-change-verify optimization loop
 │   └── riftspec-teach/            # Primary-source spaced-retrieval teaching workspace
-├── scripts/            # Repo maintainer scripts (distribute.mjs, sync-agents.mjs, sync-skill.mjs, version-check.mjs)
-└── tests/              # Repo unit test suite (*.test.mjs — never distributed to target harnesses)
+├── scripts/            # Repo maintainer scripts (distribute.mjs, sync-agents.mjs, sync-skill.mjs, version-check.mjs, links-check.mjs)
+└── tests/              # Repo unit test suite (*.test.mjs) & public contributor E2E suites (tests/e2e/ — never distributed to target harnesses)
 ```
 
 ## 2. Standard Project Repository Anatomy
@@ -113,4 +113,6 @@ Run scripts from the target project's working directory (`node ~/.agents/skills/
 | `research-index.mjs` | Rebuilds and validates `_internal/research/index.md` frontmatter and dates. | `node ~/.agents/skills/riftspec-lifecycle/scripts/research-index.mjs [--check]` |
 | `steering-lint.mjs` | Lints `templates/` (or `steering/`) (`Intent:`/`Applies:` headers, duplicate 60+ char lines) and `skills/` frontmatter. | `node ~/.agents/skills/riftspec-lifecycle/scripts/steering-lint.mjs` |
 | `push.mjs` | Safely pushes a completed branch to `origin` from a clean tree (refuses `main`/`develop` without `--integrate`, never forces). | `node ~/.agents/skills/riftspec-lifecycle/scripts/push.mjs [--dry-run] [--integrate]` |
-| `ctx.mjs` | Kiro CLI–only: inspects `~/.kiro/sessions/cli` to report active session context utilization percentage and reset recommendation (other harnesses use their native context indicator). | `node ~/.agents/skills/riftspec-lifecycle/scripts/ctx.mjs` |
+| `ctx.mjs` | Optional Kiro CLI diagnostic: inspects `~/.kiro/sessions/cli` to report active session context utilization percentage and reset recommendation (other harnesses use their native context indicator). | `node ~/.agents/skills/riftspec-lifecycle/scripts/ctx.mjs` |
+| `kiro-usage.mjs` | Optional Kiro CLI diagnostic: summarizes session credit, token, and transcript model-call metrics (`latest`, `all`, `by-session`, `by-context`) from `~/.kiro/sessions/cli`. | `node ~/.agents/skills/riftspec-lifecycle/scripts/kiro-usage.mjs [latest\|all\|by-session\|by-context]` |
+| `usage-breakdown.mjs` | Optional Kiro CLI diagnostic: attributes re-sent transcript context volume (`bytes × later calls`) by category and top items for a Kiro CLI session in `~/.kiro/sessions/cli`. | `node ~/.agents/skills/riftspec-lifecycle/scripts/usage-breakdown.mjs [session-id-prefix\|latest] [--top N]` |

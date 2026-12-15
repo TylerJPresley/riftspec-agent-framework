@@ -205,6 +205,22 @@ test("guard blocks destructive shell commands with exit 2 and allows safe shell 
   }
 });
 
+test("hooks/riftspec-handoff-start.json is a valid SessionStart hook template invoking hook-helper.mjs handoff", () => {
+  const hookPath = path.join(here, "..", "hooks", "riftspec-handoff-start.json");
+  assert.ok(fs.existsSync(hookPath), "hooks/riftspec-handoff-start.json must exist");
+  const parsed = JSON.parse(fs.readFileSync(hookPath, "utf8"));
+  assert.equal(parsed.version, "v1");
+  assert.ok(Array.isArray(parsed.hooks) && parsed.hooks.length === 1);
+  assert.equal(parsed.hooks[0].name, "riftspec-handoff-start");
+  assert.equal(parsed.hooks[0].trigger, "SessionStart");
+  assert.equal(parsed.hooks[0].action?.type, "command");
+  assert.match(
+    parsed.hooks[0].action?.command ?? "",
+    /^node ~\/\.(?:kiro|agents)\/skills\/riftspec-lifecycle\/scripts\/hook-helper\.mjs handoff$/
+  );
+  assert.ok(typeof parsed.hooks[0].timeout === "number" && parsed.hooks[0].timeout > 0);
+});
+
 test("hooks/riftspec-guard-pretool.json is a valid PreToolUse hook template invoking hook-helper.mjs guard", () => {
   const hookPath = path.join(here, "..", "hooks", "riftspec-guard-pretool.json");
   assert.ok(fs.existsSync(hookPath), "hooks/riftspec-guard-pretool.json must exist");

@@ -8,7 +8,7 @@ Overview for people: [README.md](README.md).
 
 ## Commands
 
-- Gate (lint + all unit tests): `node gate.mjs`
+- Gate (lint + link check + all unit tests): `node gate.mjs`
 - Test (all): `node --test tests/*.test.mjs`
 - Test (single): `node --test tests/<name>.test.mjs`
 - E2E suites (list / stage offline fixtures into `_internal/e2e/`): `node tests/e2e/setup.mjs --list` · `node tests/e2e/setup.mjs --offline`
@@ -30,8 +30,8 @@ Node.js 20+ (Node.js 22+ recommended for embedded `riftspec-blueprints` scripts;
 - `templates/AGENTS.md` — Single Ring 1 always-on source of truth, distributed as `steering/riftspec.md` for Kiro and as `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` blocks in `AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md`, and `SOUL.md`.
 - `agents/prompts/` — Canonical Ring 2 specialist subagent prompt sources (`riftspec-*.md`), compiled by `scripts/sync-agents.mjs` into per-app directories: `agents/kiro/` (`riftspec-*.json`), `agents/pi/` (`riftspec-*.md`), `agents/claude/` (`riftspec-*.md`), `agents/qwen/` (`riftspec-*.md`), and `agents/opencode/` (`riftspec-*.md`).
 - `skills/` — Self-contained Ring 2 & Ring 3 skills (`riftspec-blueprints`, `riftspec-lifecycle`, `riftspec-security-audit`, `riftspec-diagnosing-bugs`, `riftspec-optimization-loop`, `riftspec-teach`), each holding its own `SKILL.md`, `references/`, `assets/`, and runtime `scripts/`.
-- `hooks/` — Session hooks (`riftspec-handoff-start.json`).
-- `scripts/` — Repository maintainer tools (`distribute.mjs`, `sync-agents.mjs`, `sync-skill.mjs`, `version-check.mjs`).
+- `hooks/` — Session & PreToolUse hooks (`riftspec-handoff-start.json`, `riftspec-guard-pretool.json`).
+- `scripts/` — Repository maintainer tools (`distribute.mjs`, `sync-agents.mjs`, `sync-skill.mjs`, `version-check.mjs`, `links-check.mjs`).
 - `tests/` — Repository unit test suite (`*.test.mjs`) and public contributor E2E suites (`tests/e2e/` — `setup.mjs`, rubrics, and sanitized interview fixtures; never distributed to target harnesses).
 
 ## Conventions

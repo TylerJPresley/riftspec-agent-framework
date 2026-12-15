@@ -25,6 +25,7 @@ const steeringLintPath = existsSync(join(root, 'skills', 'riftspec-lifecycle', '
 
 const checks = [
   ['steering-lint', [steeringLintPath, '--steering-dir', join(root, 'templates'), '--skills-dir', join(root, 'skills')]],
+  ['links-check', ['scripts/links-check.mjs', '--root', root]],
   ['tests', ['--test', ...tests]],
 ];
 

@@ -39,7 +39,7 @@ test("deploys to detected default app folders (kiro, pi, claude), rewrites skill
   const r = runDist(home);
   assert.equal(r.status, 0, r.stdout + r.stderr);
 
-  // Kiro gets steering/riftspec.md (from templates/AGENTS.md) and the 7 compiled specialist agents/*.json with ~/.kiro/skills/... paths (enhancing default agent, no riftspec-director.json)
+  // Kiro gets steering/riftspec.md (from templates/AGENTS.md) and the 8 compiled specialist agents/*.json with ~/.kiro/skills/... paths (enhancing default agent, no riftspec-director.json)
   assert.ok(fs.existsSync(path.join(home, ".kiro", ".riftspec-manifest.json")));
   assert.ok(fs.existsSync(path.join(home, ".kiro", "agents", "riftspec-architect.json")));
   assert.ok(!fs.existsSync(path.join(home, ".kiro", "agents", "riftspec-director.json")));
@@ -48,7 +48,7 @@ test("deploys to detected default app folders (kiro, pi, claude), rewrites skill
   assert.match(kiroSteering, /~\/\.kiro\/skills\/riftspec-lifecycle/);
   assert.doesNotMatch(kiroSteering, /~\/\.agents\/skills\//);
 
-  // Pi gets real agents/ directory (7 specialists, no riftspec-director.md) and managed block at bottom of AGENTS.md
+  // Pi gets real agents/ directory (8 specialists, no riftspec-director.md) and managed block at bottom of AGENTS.md
   assert.ok(!fs.lstatSync(path.join(home, ".pi", "agent", "agents")).isSymbolicLink(), "symlink should be replaced with real dir");
   assert.ok(fs.existsSync(path.join(home, ".pi", "agent", "agents", "riftspec-reviewer.md")));
   assert.ok(!fs.existsSync(path.join(home, ".pi", "agent", "agents", "riftspec-director.md")), "Pi enhances default agent; no riftspec-director.md");
@@ -57,7 +57,7 @@ test("deploys to detected default app folders (kiro, pi, claude), rewrites skill
   assert.match(piAgentsMd, /<!-- RIFTSPEC:START -->/);
   assert.match(piAgentsMd, /~\/\.pi\/agent\/skills\/riftspec-lifecycle/);
 
-  // Claude gets CLAUDE.md with ~/.claude/skills/... paths and 7 specialists with Claude tool names (no riftspec-director.md)
+  // Claude gets CLAUDE.md with ~/.claude/skills/... paths and 8 specialists with Claude tool names (no riftspec-director.md)
   const claudeMd = fs.readFileSync(path.join(home, ".claude", "CLAUDE.md"), "utf8");
   assert.match(claudeMd, /~\/\.claude\/skills\/riftspec-lifecycle/);
   assert.ok(!fs.existsSync(path.join(home, ".claude", "agents", "riftspec-director.md")));
@@ -228,4 +228,95 @@ test("preserves and merges extraTools from .riftspec-targets.json into deployed 
   assert.deepEqual(saved.extraTools["riftspec-compliance-reviewer"], ["@org-policy-mcp"]);
   const r2 = runDist(home, ["--check"]);
   assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+});
+
+test("deploys opencode, codex, and agents-global targets with native layouts and rewritten skill paths", (t) => {
+  const home = makeHome(t);
+  fs.mkdirSync(path.join(home, ".config", "opencode"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".codex"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".agents"), { recursive: true });
+
+  const r = runDist(home, ["--targets", "opencode,codex,agents-global"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+
+  // opencode (~/.config/opencode): managed AGENTS.md, 8 compiled agents/*.md, skills/
+  const ocRoot = path.join(home, ".config", "opencode");
+  assert.ok(fs.existsSync(path.join(ocRoot, ".riftspec-manifest.json")));
+  const ocAgentsMd = fs.readFileSync(path.join(ocRoot, "AGENTS.md"), "utf8");
+  assert.match(ocAgentsMd, /<!-- RIFTSPEC:START -->/);
+  assert.match(ocAgentsMd, /~\/\.config\/opencode\/skills\/riftspec-lifecycle/);
+  assert.doesNotMatch(ocAgentsMd, /~\/\.agents\/skills\//);
+  const ocAgents = fs.readdirSync(path.join(ocRoot, "agents")).filter((f) => f.endsWith(".md")).sort();
+  assert.equal(ocAgents.length, 8);
+  assert.ok(ocAgents.includes("riftspec-reviewer.md"));
+  assert.ok(!ocAgents.includes("riftspec-director.md"));
+  assert.ok(fs.existsSync(path.join(ocRoot, "skills", "riftspec-lifecycle", "scripts", "verify-plan.mjs")));
+
+  // codex (~/.codex): managed AGENTS.md, skills/, no agents/ directory
+  const codexRoot = path.join(home, ".codex");
+  assert.ok(fs.existsSync(path.join(codexRoot, ".riftspec-manifest.json")));
+  const codexAgentsMd = fs.readFileSync(path.join(codexRoot, "AGENTS.md"), "utf8");
+  assert.match(codexAgentsMd, /<!-- RIFTSPEC:START -->/);
+  assert.match(codexAgentsMd, /~\/\.codex\/skills\/riftspec-lifecycle/);
+  assert.doesNotMatch(codexAgentsMd, /~\/\.agents\/skills\//);
+  assert.ok(!fs.existsSync(path.join(codexRoot, "agents")));
+  assert.ok(fs.existsSync(path.join(codexRoot, "skills", "riftspec-lifecycle", "scripts", "verify-plan.mjs")));
+
+  // agents-global (~/.agents): steering/riftspec.md, 8 agents/*.md, skills/, hooks/
+  const agRoot = path.join(home, ".agents");
+  assert.ok(fs.existsSync(path.join(agRoot, ".riftspec-manifest.json")));
+  const agSteering = fs.readFileSync(path.join(agRoot, "steering", "riftspec.md"), "utf8");
+  assert.match(agSteering, /~\/\.agents\/skills\/riftspec-lifecycle/);
+  const agAgents = fs.readdirSync(path.join(agRoot, "agents")).filter((f) => f.endsWith(".md")).sort();
+  assert.equal(agAgents.length, 8);
+  assert.ok(fs.existsSync(path.join(agRoot, "hooks", "riftspec-handoff-start.json")));
+  assert.ok(fs.existsSync(path.join(agRoot, "hooks", "riftspec-guard-pretool.json")));
+  assert.ok(fs.existsSync(path.join(agRoot, "skills", "riftspec-lifecycle", "scripts", "verify-plan.mjs")));
+
+  const check = runDist(home, ["--check"]);
+  assert.equal(check.status, 0, check.stdout + check.stderr);
+});
+
+test("--dry-run exits 0 and writes zero files to disk", (t) => {
+  const home = makeHome(t);
+  fs.mkdirSync(path.join(home, ".kiro"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".codex"), { recursive: true });
+
+  const r = runDist(home, ["--dry-run", "--targets", "kiro,codex,opencode"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /dry-run: no files written or deleted/);
+
+  assert.deepEqual(fs.readdirSync(path.join(home, ".kiro")), []);
+  assert.deepEqual(fs.readdirSync(path.join(home, ".codex")), []);
+  assert.ok(!fs.existsSync(path.join(home, ".config", "opencode")));
+  assert.ok(!fs.existsSync(path.join(home, ".agents")));
+});
+
+test("deploys Kiro hooks into ~/.kiro/hooks/ and rewrites ~/.agents/skills/ to ~/.kiro/skills/ in riftspec-guard-pretool.json", (t) => {
+  const home = makeHome(t);
+  fs.mkdirSync(path.join(home, ".kiro"), { recursive: true });
+
+  const r = runDist(home, ["--targets", "kiro"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+
+  const handoffPath = path.join(home, ".kiro", "hooks", "riftspec-handoff-start.json");
+  const guardPath = path.join(home, ".kiro", "hooks", "riftspec-guard-pretool.json");
+  assert.ok(fs.existsSync(handoffPath), "riftspec-handoff-start.json should be deployed");
+  assert.ok(fs.existsSync(guardPath), "riftspec-guard-pretool.json should be deployed");
+
+  const handoff = JSON.parse(fs.readFileSync(handoffPath, "utf8"));
+  assert.equal(handoff.hooks[0].trigger, "SessionStart");
+  assert.equal(
+    handoff.hooks[0].action.command,
+    "node ~/.kiro/skills/riftspec-lifecycle/scripts/hook-helper.mjs handoff"
+  );
+
+  const guardRaw = fs.readFileSync(guardPath, "utf8");
+  assert.doesNotMatch(guardRaw, /~\/\.agents\/skills\//);
+  const guard = JSON.parse(guardRaw);
+  assert.equal(guard.hooks[0].trigger, "PreToolUse");
+  assert.equal(
+    guard.hooks[0].action.command,
+    "node ~/.kiro/skills/riftspec-lifecycle/scripts/hook-helper.mjs guard"
+  );
 });

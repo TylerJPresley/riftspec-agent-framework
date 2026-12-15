@@ -21,7 +21,7 @@ Harness-agnostic framework for AI coding agents—3-ring progressive context, li
 - [Custom Policies & Team Governance](#custom-policies--team-governance)
 - [Core Documentation](#core-documentation)
 - [High-Signal Skills](#high-signal-skills)
-- [Quality Gate](#quality-gate)
+- [Quality Gate & Testing](#quality-gate--testing)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -106,7 +106,7 @@ One global specialist roster ([`agents/`](agents/)) governs every project with s
 | [`riftspec-architect`](agents/prompts/riftspec-architect.md) | Blueprint architect | `**/rsb-*.md`, `**/*blueprint*.md`, `**/questions.md`, `_internal/research/findings/intent-brief-*.md` | Never guesses `Not supplied:`, no web access, no code/tests/plans |
 | [`riftspec-planner`](agents/prompts/riftspec-planner.md) | Systems designer | `_internal/plans/<slug>.md`, `<slug>.criteria`, `_internal/proposals/**` | No shell execution, no code/test/doc edits |
 | [`riftspec-implementer`](agents/prompts/riftspec-implementer.md) | Test-first builder | Source code, tests, `gate.mjs`, commits on `feature/<slug>` | Blueprints, `AGENTS.md`, `README.md`, `*.{review,security,compliance}.md` |
-| [`riftspec-reviewer`](agents/prompts/riftspec-reviewer.md) | Independent verifier | `_internal/plans/<slug>.review.md`, `_internal/scratch/**` | Read-only on source, tests, blueprints, plans, docs |
+| [`riftspec-reviewer`](agents/prompts/riftspec-reviewer.md) | Independent verifier | `_internal/plans/<slug>.review.md`, `_internal/plans/<slug>.plan-review.md`, `_internal/scratch/**` | Read-only on source, tests, blueprints, plans, docs |
 | [`riftspec-security-reviewer`](agents/prompts/riftspec-security-reviewer.md) | Supply-chain & security auditor | `_internal/plans/<slug>.security.md`, `_internal/scratch/audit/**` | Read-only on project files; judges `audit.mjs` hits |
 | [`riftspec-compliance-reviewer`](agents/prompts/riftspec-compliance-reviewer.md) | Optional RFC & policy compliance auditor | `_internal/plans/<slug>.compliance.md` | Dormant unless `AGENTS.md` declares `## Governing Policies`; read-only on project files |
 | [`riftspec-researcher`](agents/prompts/riftspec-researcher.md) | Primary-source investigator | `_internal/research/**` (sources, findings, SHA-256 index) | Never edits code, specs, plans, or repo docs |
@@ -119,7 +119,7 @@ Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or
 - **`backlog.md`:** Groomed running list of unscheduled work items, bugs, and follow-ups awaiting triage (`Spike`, `Small Work`, `Quick Change`, or `Planned Work`), keeping large item queues out of chat while keeping `docs/blueprints/questions.md` focused on spec blanks and `_internal/plans/` on active builds.
 - **`lessons.md` & `docs/solutions/` (`lessons.mjs`):** Tracks recurring friction. When a pattern is recorded 3 times (`READY`), a retrospective promotes it into a deterministic script check first, a doc/skill second, and an always-on steering rule only as a last resort; `lessons.mjs export-solution <id>` exports durable institutional fixes into git-tracked `docs/solutions/` so future `riftspec-planner` passes scan them before designing.
 - **`research/` (`research-index.mjs`):** Durable cache of primary sources and cited findings verified by SHA-256 hash so future sessions never pay tokens to re-research the same API or library.
-- **Zero-Dependency Verification Scripts ([`skills/riftspec-lifecycle/scripts/`](skills/riftspec-lifecycle/scripts/) & [`skills/riftspec-security-audit/scripts/`](skills/riftspec-security-audit/scripts/)):** Pure Node.js (`.mjs`) tools (`verify-plan.mjs`, `test-diff.mjs`, `worktree.mjs`, `hook-helper.mjs`, `audit.mjs`, `steering-lint.mjs`, `push.mjs`, `progress.mjs`, `lessons.mjs`, `research-index.mjs`, `ctx.mjs`) execute mechanical checks and PreToolUse secret/destructive-command guards (`hooks/riftspec-guard-pretool.json`) with zero external `npm` packages.
+- **Zero-Dependency Verification Scripts ([`skills/riftspec-lifecycle/scripts/`](skills/riftspec-lifecycle/scripts/) & [`skills/riftspec-security-audit/scripts/`](skills/riftspec-security-audit/scripts/)):** Pure Node.js (`.mjs`) tools (`verify-plan.mjs`, `test-diff.mjs`, `worktree.mjs`, `hook-helper.mjs`, `audit.mjs`, `steering-lint.mjs`, `push.mjs`, `progress.mjs`, `lessons.mjs`, `research-index.mjs`, plus optional Kiro CLI diagnostic utilities `ctx.mjs`, `kiro-usage.mjs`, and `usage-breakdown.mjs`) execute mechanical checks and PreToolUse secret/destructive-command guards (`hooks/riftspec-guard-pretool.json`) with zero external `npm` packages.
 
 ---
 
@@ -298,7 +298,7 @@ To avoid skill-routing degradation ([Assertion A5](skills/riftspec-lifecycle/ref
 
 ## Quality Gate & Testing
 
-1. **Deterministic gate (mandatory on every commit — free, offline, `0` LLM tokens):** Runs `steering-lint` and all deterministic unit/integration tests in `tests/*.test.mjs`:
+1. **Deterministic gate (mandatory on every commit — free, offline, `0` LLM tokens):** Runs `steering-lint`, `links-check`, and all deterministic unit/integration tests in `tests/*.test.mjs`:
 
 ```bash
 node gate.mjs
