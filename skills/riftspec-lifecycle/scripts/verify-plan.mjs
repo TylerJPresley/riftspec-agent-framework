@@ -90,8 +90,8 @@ function isSymlink(p) {
 function findNearestInternalDir(absPath) {
   let cur = path.dirname(absPath);
   while (true) {
-    if (path.basename(cur) === "_internal") return cur;
     if (fs.existsSync(path.join(cur, ".git"))) return null;
+    if (path.basename(cur) === "_internal") return cur;
     const parent = path.dirname(cur);
     if (parent === cur) return null;
     cur = parent;
