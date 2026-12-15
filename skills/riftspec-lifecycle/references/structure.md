@@ -17,13 +17,13 @@ riftspec-agent-framework/
 │   ├── claude/         # Claude Code subagents with Claude tool names (8 specialists: riftspec-*.md)
 │   ├── qwen/           # Qwen Code subagents with Qwen tool names & color enum (8 specialists: riftspec-*.md)
 │   └── opencode/       # OpenCode subagents (8 specialists: riftspec-*.md)
-├── hooks/              # Kiro SessionStart handoff hook (riftspec-handoff-start.json)
+├── hooks/              # Kiro hooks: SessionStart handoff (riftspec-handoff-start.json) & PreToolUse guard (riftspec-guard-pretool.json)
 ├── skills/             # Ring 2 & Ring 3: Self-contained capability routers (SKILL.md + references/ + assets/ + scripts/)
 │   ├── riftspec-blueprints/       # 3-layer specification standard, guides, templates, linter, export & publish tools
 │   ├── riftspec-lifecycle/        # Master lifecycle router:
-│   │   ├── references/          # vision.md, structure.md, lifecycle.md, roles-and-standing-rules.md, engineering-craft.md
+│   │   ├── references/          # vision.md, structure.md, lifecycle.md, stage-1-discovery.md..stage-5-closeout.md, roles-and-standing-rules.md, engineering-craft.md
 │   │   ├── assets/              # Starter templates (AGENTS, CONTRIBUTING, README, gate.mjs, plan, handoff, discovery)
-│   │   └── scripts/             # verify-plan.mjs, test-diff.mjs, steering-lint.mjs, progress.mjs, lessons.mjs, research-index.mjs, push.mjs, ctx.mjs
+│   │   └── scripts/             # verify-plan.mjs, test-diff.mjs, worktree.mjs, hook-helper.mjs, steering-lint.mjs, progress.mjs, lessons.mjs, research-index.mjs, push.mjs, ctx.mjs
 │   ├── riftspec-security-audit/   # references/{security-and-audit.md, audit-ecosystems.md} + scripts/audit.mjs
 │   ├── riftspec-diagnosing-bugs/  # Fast-feedback bug reproduction & root-cause workflow
 │   ├── riftspec-optimization-loop/# Measure-change-verify optimization loop
@@ -39,6 +39,7 @@ Every project repository separates human governance, agent execution rules, prod
 | Path | Owner / Writer | Purpose |
 |------|----------------|---------|
 | `docs/blueprints/` | `riftspec-architect` (with Owner approval) | Product specifications in `riftspec-blueprints` format (`rsb-vision.md`, `rsb-structure.md`, `rsb-detail-<part>.md`, or single blueprint file) plus `questions.md`. Configurable in `AGENTS.md` via `Riftspec Blueprints Directory:`. |
+| `docs/solutions/` *(optional)* | `riftspec-documenter` / `riftspec-director` (via `lessons.mjs export-solution`) | Git-tracked institutional notes capturing solved bugs, traps, and operational invariants so future `riftspec-planner` passes inherit them across clones and teams. |
 | `AGENTS.md` | `riftspec-documenter` (only on Owner direction) | Agent execution rules: exact build/test/lint commands with flags, tech stack, directory map, conventions, license allow-list (`Licenses allowed:`), optional `## Governing Policies` (`Compliance: required \| advisory`), and boundaries (`Always`, `Ask first`, `Never`). Links to `CONTRIBUTING.md`. |
 | `CONTRIBUTING.md` | `riftspec-documenter` (with Owner approval) | Human workflow and governance binding every contributor (human or agent): `## Git` branch model (`gitflow` or `trunk only`), engineer branch pattern (`dev/<engineer>`), worktree policy (`Worktrees: recommended \| required \| off`), merge mode (`Merge: local \| pr-required`), PR checklist, testing bar, and dependency rules. |
 | `README.md` | `riftspec-documenter` | For people: what the project is, installation, and usage. Carries the bold agents pointer line right after the title linking to `AGENTS.md`. |
@@ -81,7 +82,8 @@ All working state lives inside `<project>/_internal/` (gitignored), never in `/t
 ├── plans/              # Active feature plans and independent verification verdicts
 │   ├── <slug>.md       # Feature plan written by Planner
 │   ├── <slug>.criteria # Runnable acceptance criteria (name :: command) checked by verify-plan.mjs
-│   ├── <slug>.review.md   # Independent Reviewer verdict (first line PASS or FAIL)
+│   ├── <slug>.plan-review.md # Optional Pre-Build Plan Red-Team verdict (first line PASS or FAIL)
+│   ├── <slug>.review.md   # Independent Reviewer verdict (first line PASS or FAIL + Reviewed Commit + Evidence Quality)
 │   ├── <slug>.security.md # Security Reviewer report (first line PASS, FAIL, or ESCALATE)
 │   ├── <slug>.compliance.md # Optional Compliance Reviewer verdict (first line PASS, FAIL, or ESCALATE)
 │   └── archive/        # Closed or dropped plans moved here upon feature completion
@@ -101,11 +103,13 @@ Run scripts from the target project's working directory (`node ~/.agents/skills/
 
 | Script | Purpose | Command |
 |--------|---------|---------|
-| `verify-plan.mjs` | Executes a plan's `.criteria`, verifies `Branch:` and `Scope:` / seam `Files:` diff sync, and checks `--require-review` / opt-in `Compliance: required` verdicts. | `node ~/.agents/skills/riftspec-lifecycle/scripts/verify-plan.mjs <plan-slug>` |
-| `test-diff.mjs` | Lists existing tests modified in a commit range so the Reviewer can verify against the plan. | `node ~/.agents/skills/riftspec-lifecycle/scripts/test-diff.mjs [--from HEAD~N] [--to HEAD]` |
+| `verify-plan.mjs` | Executes a plan's `.criteria` (all or `--seam <id>`), verifies `Branch:` and `Scope:` / seam `Files:` diff sync, enforces `--require-review` (checking `Reviewed Commit:` against `HEAD`, auto-running `test-diff.mjs --plan`, and blocking on sibling `.security.md` `FAIL`/`ESCALATE`), `--require-security`, and opt-in `Compliance: required` verdicts. | `node ~/.agents/skills/riftspec-lifecycle/scripts/verify-plan.mjs [--seam <id>] [--require-review] [--require-security] _internal/plans/<slug>.criteria` |
+| `test-diff.mjs` | Auto-detects branch diffs (or `--base <ref> --head <ref>`), reconciles modified existing tests against `## 6. Existing tests changed` via `--plan`, and flags `WEAKENED` assertions (`.skip`, deleted asserts). | `node ~/.agents/skills/riftspec-lifecycle/scripts/test-diff.mjs [--base <ref>] [--head <ref>] --plan _internal/plans/<slug>.md` |
+| `worktree.mjs` | Provisions and cleans isolated sibling git worktrees (`../<repo>-wt-<slug>` on `feature/<slug>`) with a symlinked `_internal/` directory so plans, handoffs, and reviews never split-brain. | `node ~/.agents/skills/riftspec-lifecycle/scripts/worktree.mjs <create\|list\|clean> [slug] [--delete-branch]` |
+| `hook-helper.mjs` | Deterministic hook runtime (`handoff` for SessionStart context injection; `lint` for blueprint auto-lint; `guard` paired with `hooks/riftspec-guard-pretool.json` to block secret reads and destructive shell commands). | `node ~/.agents/skills/riftspec-lifecycle/scripts/hook-helper.mjs <handoff\|lint\|guard>` |
 | `audit.mjs` | Scans dependencies, licenses, install scripts, secrets, and code patterns into `_internal/scratch/audit/`. | `timeout 300 node ~/.agents/skills/riftspec-security-audit/scripts/audit.mjs` |
 | `progress.mjs` | Updates or checks `_internal/handoff.md` state. | `node ~/.agents/skills/riftspec-lifecycle/scripts/progress.mjs` |
-| `lessons.mjs` | Records recurring friction (`add`), lists patterns seen ≥3 times (`list ready`), or marks promoted (`promote`). | `node ~/.agents/skills/riftspec-lifecycle/scripts/lessons.mjs list ready` |
+| `lessons.mjs` | Records recurring friction (`add`), lists patterns seen ≥3 times (`list ready`), marks promoted (`promote`), or exports solved institutional fixes into git-tracked `docs/solutions/` (`export-solution`). | `node ~/.agents/skills/riftspec-lifecycle/scripts/lessons.mjs <add\|list ready\|promote\|export-solution>` |
 | `research-index.mjs` | Rebuilds and validates `_internal/research/index.md` frontmatter and dates. | `node ~/.agents/skills/riftspec-lifecycle/scripts/research-index.mjs [--check]` |
 | `steering-lint.mjs` | Lints `templates/` (or `steering/`) (`Intent:`/`Applies:` headers, duplicate 60+ char lines) and `skills/` frontmatter. | `node ~/.agents/skills/riftspec-lifecycle/scripts/steering-lint.mjs` |
 | `push.mjs` | Safely pushes a completed branch to `origin` from a clean tree (refuses `main`/`develop` without `--integrate`, never forces). | `node ~/.agents/skills/riftspec-lifecycle/scripts/push.mjs [--dry-run] [--integrate]` |

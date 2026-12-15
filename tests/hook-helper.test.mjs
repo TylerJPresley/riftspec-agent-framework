@@ -118,3 +118,154 @@ test("lint on a missing blueprint exits 0", () => {
   const r = run("lint", post(d, { path: "blueprint.md" }), "/");
   assert.equal(r.code, 0);
 });
+
+test("guard blocks secret paths with exit 2 and allows safe paths including .env templates", () => {
+  const blockedPaths = [
+    ".env",
+    "config/.env.local",
+    ".env.production",
+    "certs/server.pem",
+    "tls/private.key",
+    "store.p12",
+    "cert.pfx",
+    "trust.jks",
+    "id_rsa",
+    "keys/id_rsa.pub",
+    "id_ed25519",
+    "secrets/credentials.json",
+    "/home/user/.aws/credentials",
+    "/home/user/.aws/config",
+    ".aws/sso/cache/token.json",
+    "/home/user/.ssh/config",
+    ".gnupg/secring.gpg",
+  ];
+  for (const p of blockedPaths) {
+    const r = run("guard", JSON.stringify({ tool_name: "read_file", tool_input: { file_path: p } }), "/");
+    assert.equal(r.code, 2, `expected exit 2 for secret path ${p}, got ${r.code} (err=${r.err})`);
+    assert.match(r.err, /blocked|secret/i, `expected clear stderr reason for ${p}`);
+  }
+
+  // Also supports `tool` + `input.path` shape
+  const altShape = run("guard", JSON.stringify({ tool: "write", input: { path: ".env" } }), "/");
+  assert.equal(altShape.code, 2);
+  assert.match(altShape.err, /blocked|secret/i);
+
+  const safePaths = [
+    ".env.example",
+    "deploy/.env.sample",
+    ".env.template",
+    "src/app.mjs",
+    "README.md",
+    "tests/env.test.mjs",
+  ];
+  for (const p of safePaths) {
+    const r = run("guard", JSON.stringify({ tool_name: "read_file", tool_input: { path: p } }), "/");
+    assert.equal(r.code, 0, `expected exit 0 for safe path ${p}, got ${r.code} (err=${r.err})`);
+  }
+});
+
+test("guard blocks destructive shell commands with exit 2 and allows safe shell commands", () => {
+  const blockedCmds = [
+    "git push --force",
+    "git push -f",
+    "git push origin main --force",
+    "git reset --hard",
+    "git reset --hard HEAD~1",
+    "git clean -f",
+    "git clean -fd",
+    "git clean -fx",
+    "git clean -df",
+    "sudo rm -rf /tmp/foo",
+    "echo ok && sudo apt update",
+    "ls; sudo id",
+    "cat a | sudo tee /etc/foo",
+  ];
+  for (const command of blockedCmds) {
+    const r = run("guard", JSON.stringify({ tool_name: "Bash", tool_input: { command } }), "/");
+    assert.equal(r.code, 2, `expected exit 2 for command "${command}", got ${r.code} (err=${r.err})`);
+    assert.match(r.err, /blocked|destructive/i, `expected clear stderr reason for "${command}"`);
+  }
+
+  // Also supports `tool` + `input.cmd` shape
+  const altShape = run("guard", JSON.stringify({ tool: "shell", input: { cmd: "git reset --hard" } }), "/");
+  assert.equal(altShape.code, 2);
+  assert.match(altShape.err, /blocked|destructive/i);
+
+  const safeCmds = [
+    "git status",
+    "node gate.mjs",
+    "git push origin feature/my-fix",
+    "git reset --soft HEAD~1",
+    "git clean -n",
+    "grep sudo README.md",
+  ];
+  for (const command of safeCmds) {
+    const r = run("guard", JSON.stringify({ tool_name: "Bash", tool_input: { command } }), "/");
+    assert.equal(r.code, 0, `expected exit 0 for safe command "${command}", got ${r.code} (err=${r.err})`);
+  }
+});
+
+test("hooks/riftspec-guard-pretool.json is a valid PreToolUse hook template invoking hook-helper.mjs guard", () => {
+  const hookPath = path.join(here, "..", "hooks", "riftspec-guard-pretool.json");
+  assert.ok(fs.existsSync(hookPath), "hooks/riftspec-guard-pretool.json must exist");
+  const parsed = JSON.parse(fs.readFileSync(hookPath, "utf8"));
+  assert.equal(parsed.version, "v1");
+  assert.ok(Array.isArray(parsed.hooks) && parsed.hooks.length === 1);
+  assert.equal(parsed.hooks[0].trigger, "PreToolUse");
+  assert.equal(
+    parsed.hooks[0].action?.command,
+    "node ~/.agents/skills/riftspec-lifecycle/scripts/hook-helper.mjs guard"
+  );
+});
+
+test("guard blocks multiline sudo, secret-path shell commands, refspec force pushes, and direct protected-branch pushes", () => {
+  const blockedCmds = [
+    "echo hi\nsudo rm -rf /",
+    "cat .env",
+    "cat config/.env.production",
+    "cat ~/.ssh/id_ed25519",
+    "cat ~/.aws/config",
+    "ls -la .aws/",
+    "ls ~/.gnupg/",
+    "openssl x509 -in certs/server.pem",
+    "cat tls/private.key",
+    "cat secrets/credentials.json",
+    "git push origin +main",
+    "git push origin +HEAD:main",
+    "git push origin +feature/foo",
+    "git push origin main",
+    "git push origin master",
+    "git push origin develop",
+    "git push origin HEAD:main",
+    "git push origin HEAD:refs/heads/develop",
+  ];
+  for (const command of blockedCmds) {
+    const r = run("guard", JSON.stringify({ tool_name: "Bash", tool_input: { command } }), "/");
+    assert.equal(r.code, 2, `expected exit 2 for command "${command}", got ${r.code} (err=${r.err})`);
+    assert.match(r.err, /blocked/i, `expected BLOCKED reason for "${command}"`);
+  }
+
+  // Also works via `input.cmd` shape for secret-path shell command
+  const altSecret = run("guard", JSON.stringify({ tool: "shell", input: { cmd: "cat .env" } }), "/");
+  assert.equal(altSecret.code, 2);
+  assert.match(altSecret.err, /blocked/i);
+
+  const safeCmds = [
+    "cat .env.example",
+    "diff .env.sample .env.template",
+    "git push origin feature/fix-main",
+    "git push origin feature/develop-helper",
+    "node skills/riftspec-lifecycle/scripts/push.mjs --integrate",
+  ];
+  for (const command of safeCmds) {
+    const r = run("guard", JSON.stringify({ tool_name: "Bash", tool_input: { command } }), "/");
+    assert.equal(r.code, 0, `expected exit 0 for safe command "${command}", got ${r.code} (err=${r.err})`);
+  }
+});
+
+test("guard fails open (exit 0) on malformed or empty STDIN JSON", () => {
+  for (const input of ["", "not json{", "null", "{}"]) {
+    const r = run("guard", input, "/");
+    assert.equal(r.code, 0, `expected exit 0 for stdin "${input}", got ${r.code} (err=${r.err})`);
+  }
+});

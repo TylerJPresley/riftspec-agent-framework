@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Lint the steering and skills: shape, duplicated rules, total size. No model needed.
-// usage: node steering-lint.mjs [--steering-dir DIR] [--skills-dir DIR] [--also PROJECT/.kiro]
+// usage: node steering-lint.mjs [--steering-dir DIR] [--skills-dir DIR] [--also PROJECT/.kiro] [--max-tokens N]
 import fs from "node:fs"; import path from "node:path"; import os from "node:os";
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
+const maxTokensRaw = arg("--max-tokens", "5000");
+const maxTokens = Number(maxTokensRaw);
+if (!Number.isFinite(maxTokens) || maxTokens <= 0) { console.error(`FAIL invalid --max-tokens value: ${maxTokensRaw}`); process.exit(2); }
 const dirs = [{ s: arg("--steering-dir", path.join(os.homedir(), ".agents/steering")), k: arg("--skills-dir", path.join(os.homedir(), ".agents/skills")) }];
 const also = arg("--also"); if (also) dirs.push({ s: path.join(also, "steering"), k: path.join(also, "skills") });
 let bad = 0; const fail = (m) => { bad++; console.log("FAIL " + m); };
@@ -31,5 +34,7 @@ for (const { s, k } of dirs) {
   }
 }
 for (const [l, fs_] of lines) if (fs_.size > 1) fail(`duplicated rule in ${[...fs_].join(", ")}: "${l.slice(0, 80)}…"`);
-console.log(`always-on steering: ${total} bytes (~${Math.round(total / 4)} tokens)`);
+const approxTokens = Math.round(total / 4);
+if (approxTokens > maxTokens) fail(`always-on steering exceeds budget: ~${approxTokens} tokens > ${maxTokens}`);
+console.log(`always-on steering: ${total} bytes (~${approxTokens} tokens)`);
 console.log(bad ? `${bad} problem(s)` : "steering lint OK"); for (const w of warns) console.log(w); process.exit(bad ? 1 : 0);

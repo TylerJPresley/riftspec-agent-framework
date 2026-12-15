@@ -176,3 +176,250 @@ test("path with spaces", () => {
   assert.match(r.out, /^M tests\/a b\.test\.js \+1 -0$/m);
   assert.match(r.out, /touched=1 new=0/);
 });
+
+test("auto-detects branch base on feature branch without --base (committed + uncommitted)", () => {
+  const d = repo();
+  git(d, "checkout", "-q", "-b", "main");
+  write(d, "tests/a.test.js", "assert.equal(1, 1);\n");
+  write(d, "tests/b.test.js", "assert.equal(2, 2);\n");
+  commit(d, "init on main");
+
+  git(d, "checkout", "-q", "-b", "feature/demo");
+  write(d, "tests/a.test.js", "assert.equal(1, 1);\nassert.equal(3, 3);\n");
+  commit(d, "committed test change on feature");
+  write(d, "tests/b.test.js", "assert.equal(2, 2);\nassert.equal(4, 4);\n");
+
+  const bare = run([], d);
+  assert.strictEqual(bare.code, 0, bare.out);
+  assert.match(bare.out, /^M tests\/a\.test\.js \+1 -0$/m);
+  assert.match(bare.out, /^M tests\/b\.test\.js \+1 -0$/m);
+  assert.match(bare.out, /test-diff: touched=2 new=0/);
+
+  const plan = path.join(d, "plan.md");
+  fs.writeFileSync(plan, "## Existing tests changed\n- tests/a.test.js :: covers committed branch work\n");
+  const withPlan = run(["--plan", plan], d);
+  assert.strictEqual(withPlan.code, 1, withPlan.out);
+  assert.match(withPlan.out, /UNNAMED tests\/b\.test\.js/);
+  assert.doesNotMatch(withPlan.out, /UNNAMED tests\/a\.test\.js/);
+});
+
+test("numbered ## 6. Existing tests changed heading parses cleanly", () => {
+  const d = repo();
+  write(d, "tests/a.test.js", "1\n");
+  commit(d, "init");
+  write(d, "tests/a.test.js", "1\n2\n");
+  const plan = path.join(d, "plan.md");
+  fs.writeFileSync(plan, "## 6. Existing tests changed\n- tests/a.test.js :: updated for new behavior\n");
+  const r = run(["--base", "HEAD", "--plan", plan], d);
+  assert.strictEqual(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /UNNAMED|NOREASON/);
+});
+
+test("flags WEAKENED when test adds test.skip or deletes assertions", () => {
+  const d = repo();
+  write(d, "tests/a.test.js", 'test("ok", () => {\n  assert.equal(1, 1);\n  assert.equal(2, 2);\n});\n');
+  commit(d, "init");
+
+  // Case 1: adding test.skip without --plan -> exit 1 WEAKENED
+  write(d, "tests/a.test.js", 'test.skip("ok", () => {\n  assert.equal(1, 1);\n  assert.equal(2, 2);\n});\n');
+  const skipRun = run(["--base", "HEAD"], d);
+  assert.strictEqual(skipRun.code, 1, skipRun.out);
+  assert.match(skipRun.out, /^WEAKENED tests\/a\.test\.js:/m);
+
+  // Case 2: net-deleted assert.equal without --plan -> exit 1 WEAKENED
+  write(d, "tests/a.test.js", 'test("ok", () => {\n  assert.equal(1, 1);\n});\n');
+  const delRun = run(["--base", "HEAD"], d);
+  assert.strictEqual(delRun.code, 1, delRun.out);
+  assert.match(delRun.out, /^WEAKENED tests\/a\.test\.js:/m);
+
+  // Case 3: justified in --plan with reason -> exit 0 with WARN weakened
+  const plan = path.join(d, "plan.md");
+  fs.writeFileSync(plan, "## 5. Existing tests changed\n- tests/a.test.js :: removed redundant assertion after refactor\n");
+  const justifiedRun = run(["--base", "HEAD", "--plan", plan], d);
+  assert.strictEqual(justifiedRun.code, 0, justifiedRun.out);
+  assert.match(justifiedRun.out, /^WARN weakened tests\/a\.test\.js:/m);
+
+  // Case 4: unnamed in --plan -> exit 1 with WEAKENED and UNNAMED
+  fs.writeFileSync(plan, "## 5. Existing tests changed\n");
+  const unnamedRun = run(["--base", "HEAD", "--plan", plan], d);
+  assert.strictEqual(unnamedRun.code, 1, unnamedRun.out);
+  assert.match(unnamedRun.out, /^WEAKENED tests\/a\.test\.js:/m);
+  assert.match(unnamedRun.out, /^UNNAMED tests\/a\.test\.js$/m);
+});
+
+test("rejects unknown flags like --from with exit 2", () => {
+  const d = repo();
+  write(d, "tests/a.test.js", "1\n");
+  commit(d, "init");
+  const r = run(["--from", "HEAD"], d);
+  assert.strictEqual(r.code, 2, r.out);
+  assert.match(r.out, /usage:/i);
+});
+
+test("detects Rust, Java, Kotlin, Ruby, and C# test files", () => {
+  const d = repo();
+  const files = [
+    "src/parser_test.rs",
+    "src/ParserTest.java",
+    "src/ParserTest.kt",
+    "spec/parser_spec.rb",
+    "src/ParserTests.cs",
+  ];
+  for (const f of files) write(d, f, "line1\n");
+  commit(d, "init");
+  for (const f of files) write(d, f, "line1\nline2\n");
+  const r = run(["--base", "HEAD"], d);
+  assert.strictEqual(r.code, 0, r.out);
+  for (const f of files) assert.match(r.out, new RegExp(`^M ${f.replace(/\./g, "\\.")} \\+1 -0$`, "m"));
+  assert.match(r.out, /test-diff: touched=5 new=0/);
+});
+
+test("flags WEAKENED on renamed test that adds test.skip or deletes assertions", () => {
+  const d = repo();
+  const orig = [
+    'import { test } from "node:test";',
+    'import assert from "node:assert";',
+    'test("alpha", () => {',
+    "  const x = 1;",
+    "  const y = 2;",
+    "  assert.equal(x, 1);",
+    "  assert.equal(y, 2);",
+    "  assert.equal(x + y, 3);",
+    "});",
+  ].join("\n") + "\n";
+  write(d, "tests/orig.test.js", orig);
+  commit(d, "init");
+
+  git(d, "mv", "tests/orig.test.js", "tests/renamed.test.js");
+  const weakened = [
+    'import { test } from "node:test";',
+    'import assert from "node:assert";',
+    'test.skip("alpha", () => {',
+    "  const x = 1;",
+    "  const y = 2;",
+    "  assert.equal(x, 1);",
+    "  assert.equal(x + y, 3);",
+    "});",
+  ].join("\n") + "\n";
+  write(d, "tests/renamed.test.js", weakened);
+
+  const r = run(["--base", "HEAD"], d);
+  assert.strictEqual(r.code, 1, r.out);
+  assert.match(r.out, /^R tests\/orig\.test\.js -> tests\/renamed\.test\.js /m);
+  assert.match(r.out, /^WEAKENED tests\/renamed\.test\.js:.*added skip marker \(test\.skip\).*net deleted assertions/m);
+});
+
+test("plan parses backticked paths in Existing tests changed", () => {
+  const d = repo();
+  write(d, "tests/a.test.js", "1\n");
+  commit(d, "init");
+  write(d, "tests/a.test.js", "1\n2\n");
+  const plan = path.join(d, "plan.md");
+  fs.writeFileSync(plan, "## Existing tests changed\n- `tests/a.test.js` :: covers backticked path\n");
+  const r = run(["--base", "HEAD", "--plan", plan], d);
+  assert.strictEqual(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /UNNAMED|NOREASON/);
+});
+
+test("ignores skip markers in comments and quoted strings while catching real skip markers across languages", () => {
+  const d = repo();
+  write(d, "tests/meta.test.js", 'test("base", () => {\n  assert.equal(1, 1);\n});\n');
+  write(d, "tests/a.test.js", 'test("a", () => {\n  assert.equal(1, 1);\n});\n');
+  write(d, "tests/test_py.py", "def test_ok():\n    assert 1 == 1\n");
+  write(d, "src/lib_test.rs", "#[test]\nfn ok() { assert_eq!(1, 1); }\n");
+  commit(d, "init");
+
+  // Comments and quoted literals containing skip markers must NOT false-trigger WEAKENED
+  write(
+    d,
+    "tests/meta.test.js",
+    [
+      'test("base", () => {',
+      "  assert.equal(1, 1);",
+      "});",
+      '// test.skip("commented"); it.skip("commented");',
+      '/* describe.skip("commented") */',
+      ' * xit("commented")',
+      "# @pytest.mark.skip",
+      'test("handles test.skip and it.skip literals", () => {',
+      '  const samples = [\'test.skip("a", () => {})\', \'it.skip("b", () => {})\', \'{ skip: true }\', "@pytest.mark.skip", "#[ignore]"];',
+      "  assert.equal(samples.length, 5);",
+      "});",
+    ].join("\n") + "\n"
+  );
+  const safeRun = run(["--base", "HEAD"], d);
+  assert.strictEqual(safeRun.code, 0, safeRun.out);
+  assert.doesNotMatch(safeRun.out, /WEAKENED/);
+
+  // Real skip markers across JS/TS, Python, and Rust must still be caught
+  const jsCases = [
+    ['test.skip("a", () => {\n  assert.equal(1, 1);\n});\n', /added skip marker \(test\.skip\)/],
+    ['it.skip("a", () => {\n  assert.equal(1, 1);\n});\n', /added skip marker \(it\.skip\)/],
+    ['xit("a", () => {\n  assert.equal(1, 1);\n});\n', /added skip marker \(xit\(\)/],
+    ['test("a", { skip: true }, () => {\n  assert.equal(1, 1);\n});\n', /added skip marker \(\{ skip: true \}\)/],
+  ];
+  for (const [body, expected] of jsCases) {
+    write(d, "tests/a.test.js", body);
+    const r = run(["--base", "HEAD"], d);
+    assert.strictEqual(r.code, 1, `expected WEAKENED for ${body}\n${r.out}`);
+    assert.match(r.out, expected);
+  }
+  // Restore JS file, verify Python @pytest.mark.skip
+  write(d, "tests/a.test.js", 'test("a", () => {\n  assert.equal(1, 1);\n});\n');
+  write(d, "tests/test_py.py", "@pytest.mark.skip\ndef test_ok():\n    assert 1 == 1\n");
+  const pyRun = run(["--base", "HEAD"], d);
+  assert.strictEqual(pyRun.code, 1, pyRun.out);
+  assert.match(pyRun.out, /added skip marker \(@pytest\.mark\.skip\)/);
+
+  // Restore Python file, verify Rust #[ignore]
+  write(d, "tests/test_py.py", "def test_ok():\n    assert 1 == 1\n");
+  write(d, "src/lib_test.rs", "#[test]\n#[ignore]\nfn ok() { assert_eq!(1, 1); }\n");
+  const rsRun = run(["--base", "HEAD"], d);
+  assert.strictEqual(rsRun.code, 1, rsRun.out);
+  assert.match(rsRun.out, /added skip marker \(#\[ignore\]\)/);
+});
+
+test("flags WEAKENED on deleted assertions in Python, Java/Kotlin, C#, and Ruby", () => {
+  const cases = [
+    {
+      name: "Python self.assertEqual",
+      file: "tests/test_calc.py",
+      before: "class T:\n    def test_a(self):\n        self.assertEqual(1, 1)\n        self.assertEqual(2, 2)\n",
+      after: "class T:\n    def test_a(self):\n        self.assertEqual(1, 1)\n",
+    },
+    {
+      name: "Python bare assert statement",
+      file: "tests/test_bare.py",
+      before: "def test_a():\n    x = 1\n    assert x == 1\n    assert x > 0\n",
+      after: "def test_a():\n    x = 1\n    assert x > 0\n",
+    },
+    {
+      name: "Java assertEquals",
+      file: "src/CalcTest.java",
+      before: "class CalcTest {\n  void t() {\n    assertEquals(1, 1);\n    assertTrue(true);\n  }\n}\n",
+      after: "class CalcTest {\n  void t() {\n    assertTrue(true);\n  }\n}\n",
+    },
+    {
+      name: "C# Assert.Equal",
+      file: "src/CalcTests.cs",
+      before: "class CalcTests {\n  void T() {\n    Assert.Equal(1, 1);\n    Assert.NotNull(this);\n  }\n}\n",
+      after: "class CalcTests {\n  void T() {\n    Assert.NotNull(this);\n  }\n}\n",
+    },
+    {
+      name: "Ruby assert_equal and .should",
+      file: "spec/calc_spec.rb",
+      before: "def test_a\n  assert_equal(1, 1)\n  x.should eq(2)\nend\n",
+      after: "def test_a\n  assert_equal(1, 1)\nend\n",
+    },
+  ];
+
+  for (const tc of cases) {
+    const d = repo();
+    write(d, tc.file, tc.before);
+    commit(d, "init");
+    write(d, tc.file, tc.after);
+    const r = run(["--base", "HEAD"], d);
+    assert.strictEqual(r.code, 1, `expected WEAKENED for ${tc.name}\n${r.out}`);
+    assert.match(r.out, new RegExp(`^WEAKENED ${tc.file.replace(/\./g, "\\.")}:.*net deleted assertions`, "m"), tc.name);
+  }
+});

@@ -19,7 +19,11 @@ const excludeInternal = () => {
   if (!fs.existsSync(path.join(root, ".git"))) return;
   const ignored = spawnSync("git", ["-C", root, "check-ignore", "-q", "_internal"]).status === 0;
   if (ignored) return;
-  const ex = path.join(root, ".git", "info", "exclude");
+  const res = spawnSync("git", ["-C", root, "rev-parse", "--git-path", "info/exclude"], { encoding: "utf8" });
+  if (res.status !== 0) return;
+  const rawEx = (res.stdout || "").trim();
+  if (!rawEx) return;
+  const ex = path.isAbsolute(rawEx) ? rawEx : path.resolve(root, rawEx);
   fs.mkdirSync(path.dirname(ex), { recursive: true });
   const body = fs.existsSync(ex) ? fs.readFileSync(ex, "utf8") : "";
   if (!body.split("\n").includes("/_internal/")) fs.writeFileSync(ex, body.replace(/\n*$/, "\n") + "/_internal/\n");

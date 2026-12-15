@@ -1,7 +1,7 @@
 # Vision: Riftspec Agent Framework
 
-Version: 0.5.0
-Embedded Riftspec Blueprints: 0.4.0
+Version: 0.6.0
+Embedded Riftspec Blueprints: 0.5.0
 
 Intent: provide one portable, harness-agnostic development and project-handling framework that governs every coding agent through progressive disclosure, disk artifacts, and mechanical verification.
 Applies: every harness, agent, skill, steering rule, and project workflow managed by Riftspec Agent Framework.
@@ -40,7 +40,7 @@ Guidance is organized into three concentric rings of exposure so agents pay only
 
 ## 4. How Harnesses Consume the Rings
 
-- **Kiro (`~/.kiro`):** Loads `steering/riftspec.md` (deployed from `templates/AGENTS.md`) as Ring 1, compiled `agents/riftspec-*.json`, `skills/riftspec-*/`, and `hooks/riftspec-handoff-start.json` as Ring 2, and follows Mandatory Read Gates into `~/.kiro/skills/riftspec-*/{references,assets,scripts}`.
+- **Kiro (`~/.kiro`):** Loads `steering/riftspec.md` (deployed from `templates/AGENTS.md`) as Ring 1, compiled `agents/riftspec-*.json`, `skills/riftspec-*/`, `hooks/riftspec-handoff-start.json`, and `hooks/riftspec-guard-pretool.json` as Ring 2, and follows Mandatory Read Gates into `~/.kiro/skills/riftspec-*/{references,assets,scripts}`.
 - **Native subagent harnesses — Pi (`~/.pi/agent`), Claude Code (`~/.claude`), Qwen Code (`~/.qwen`), and OpenCode (`~/.config/opencode`):** Load a non-destructive `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` block appended to their native root file (`AGENTS.md`, `CLAUDE.md`, or `QWEN.md`) as Ring 1, discover their deployed `agents/riftspec-*.md` and `skills/riftspec-*/` as Ring 2, and load `references/`, `assets/`, and `scripts/` directly from their own deployed `skills/riftspec-*/` directory as Ring 3.
 - **Root block + skills harnesses — Hermes (`~/.hermes`), Gemini CLI (`~/.gemini`), and Codex (`~/.codex`):** Load the managed `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` block in their native root file (`SOUL.md`, `GEMINI.md`, or `AGENTS.md`) as Ring 1 plus all 6 self-contained skills (`config/skills/riftspec-*/` for Gemini CLI, `skills/riftspec-*/` for Codex and Hermes). Within this tier, Hermes provides generic delegation (`delegate_task`) and still runs fresh-context review by passing the Mandatory Read Gate path in the brief; single-agent harnesses with no subagent tool (`codex`, `gemini` CLI) run the deterministic Stage 4 scripts and report `UNVERIFIED: no subagent tool for fresh-context review` rather than faking a blind review.
 - **Custom or Project Directories (`--add <dir>[:<layout>]`):** Deploy the self-contained skills, agents (where supported by the layout), and managed `AGENTS.md` block directly into any custom app or project folder.
@@ -48,5 +48,5 @@ Guidance is organized into three concentric rings of exposure so agents pay only
 ## 5. Companion Framework Documents
 
 - [`skills/riftspec-lifecycle/references/structure.md`](structure.md) — Directory layout of deployed harness stores (and optional `~/.agents`), standard anatomy of any project repository (`AGENTS.md`, `CONTRIBUTING.md`, `docs/blueprints/`, `_internal/`), and harness mounting rules.
-- [`skills/riftspec-lifecycle/references/lifecycle.md`](lifecycle.md) — The single development loop: Triage (Spike / Small / Planned) → Discovery → Planning → Implementation → Review → Documentation.
+- [`skills/riftspec-lifecycle/references/lifecycle.md`](lifecycle.md) — The single development loop: Triage (Spike / Small / Quick Change / Planned) → Discovery → Planning → Implementation → Review → Documentation (sharded into `stage-1-discovery.md` through `stage-5-closeout.md`).
 - [`skills/riftspec-lifecycle/references/roles-and-standing-rules.md`](roles-and-standing-rules.md) — The Director + Specialist delegation model, strict write scopes, shared standing rules, CONFLICT protocol, and structured reply formats.

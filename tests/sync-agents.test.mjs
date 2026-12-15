@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { syncAgents } from "../scripts/sync-agents.mjs";
+import { renderKiroAgentJson, syncAgents } from "../scripts/sync-agents.mjs";
 
 const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 
@@ -56,4 +56,73 @@ test("syncAgents compiles app-specific tool names and flags drift in --check mod
 
   const piPlanner = fs.readFileSync(path.join(root, "agents", "pi", "riftspec-planner.md"), "utf8");
   assert.match(piPlanner, /run_in_background: false/);
+});
+
+test("renderKiroAgentJson and syncAgents sync Kiro tools from prompt frontmatter (omitting shell for planner, keeping shell for implementer)", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "sync-agents-kiro-tools-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const promptsDir = path.join(root, "agents", "prompts");
+  const kiroDir = path.join(root, "agents", "kiro");
+  fs.mkdirSync(promptsDir, { recursive: true });
+  fs.mkdirSync(kiroDir, { recursive: true });
+
+  // Pre-existing Kiro planner JSON mistakenly has "shell" alongside model/resources/permissions
+  const existingPlannerPath = path.join(kiroDir, "riftspec-planner.json");
+  fs.writeFileSync(
+    existingPlannerPath,
+    JSON.stringify(
+      {
+        name: "riftspec-planner",
+        description: "Old planner",
+        prompt: "Old body",
+        tools: ["read", "grep", "glob", "write", "shell"],
+        resources: ["docs/**"],
+        model: "auto",
+      },
+      null,
+      2
+    ) + "\n"
+  );
+
+  fs.writeFileSync(
+    path.join(promptsDir, "riftspec-planner.md"),
+    '---\nname: riftspec-planner\ndescription: "Planner"\ncolor: blue\ntools: read, grep, find, ls, write, edit\nprompt_mode: append\n---\nPlanner body.\n'
+  );
+  fs.writeFileSync(
+    path.join(promptsDir, "riftspec-implementer.md"),
+    '---\nname: riftspec-implementer\ndescription: "Implementer"\ncolor: green\ntools: read, grep, find, ls, write, edit, bash\nprompt_mode: append\n---\nImplementer body.\n'
+  );
+
+  // --check flags out-of-sync planner JSON because it still contains "shell"
+  const drift = syncAgents(root, { check: true });
+  assert.ok(drift.some((p) => p.includes("riftspec-planner.json")), `expected planner drift, got: ${drift}`);
+
+  // Direct renderKiroAgentJson check
+  const directPlanner = JSON.parse(
+    renderKiroAgentJson(
+      {
+        name: "riftspec-planner",
+        description: "Planner",
+        tools: ["read", "grep", "find", "ls", "write", "edit"],
+        prompt: "Planner body.",
+      },
+      existingPlannerPath
+    )
+  );
+  assert.deepEqual(directPlanner.tools, ["read", "grep", "glob", "write"]);
+  assert.ok(!directPlanner.tools.includes("shell"));
+  assert.deepEqual(directPlanner.resources, ["docs/**"]);
+
+  // Full syncAgents write + check
+  assert.deepEqual(syncAgents(root, { check: false }), []);
+  assert.deepEqual(syncAgents(root, { check: true }), []);
+
+  const syncedPlanner = JSON.parse(fs.readFileSync(existingPlannerPath, "utf8"));
+  assert.deepEqual(syncedPlanner.tools, ["read", "grep", "glob", "write"]);
+  assert.ok(!syncedPlanner.tools.includes("shell"));
+
+  const syncedImpl = JSON.parse(fs.readFileSync(path.join(kiroDir, "riftspec-implementer.json"), "utf8"));
+  assert.deepEqual(syncedImpl.tools, ["read", "grep", "glob", "write", "shell"]);
+  assert.ok(syncedImpl.tools.includes("shell"));
 });

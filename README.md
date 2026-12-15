@@ -2,7 +2,7 @@
 
 **AI agents:** start with [AGENTS.md](AGENTS.md) for commands, project map and rules.
 
-Version: `0.5.0` (Public Beta) · License: [MIT](LICENSE) · Website: <https://riftspec.com/agent-framework/> · Feedback: [GitHub Issues](https://github.com/TylerJPresley/riftspec-agent-framework/issues)
+Version: `0.6.0` (Public Beta) · License: [MIT](LICENSE) · Website: <https://riftspec.com/agent-framework/> · Feedback: [GitHub Issues](https://github.com/TylerJPresley/riftspec-agent-framework/issues)
 
 Harness-agnostic framework for AI coding agents—3-ring progressive context, living blueprints, specialist subagents, and deterministic verification gates.
 
@@ -42,7 +42,7 @@ Whether you are running a local model on your own hardware or switching between 
 **You cannot prompt-engineer your way out of statelessness, self-grading bias, and attention dilution. Riftspec pairs frontier-grade foundational harness guidance with artifact and constraint engineering:**
 
 1. **Bring frontier-grade foundational discipline to every harness:** Provide turn classification, parallel tool batching, zero-fluff human-readable replies (`Done D1 / Checked C1 / Not done N1`), and native per-app subagent tool schemas (`agents/{kiro,pi,claude,qwen,opencode}`) so local and cloud models alike stay sharp and concise.
-2. **Keep always-on context compact (~5k tokens)** and gate deep methodology behind **Mandatory Read Gates** that load only when entering a workflow stage.
+2. **Keep always-on context compact (~3.4k tokens, < 3.5k budget)** and gate deep methodology behind **Mandatory Read Gates** into focused per-stage files (`stage-1-discovery.md`..`stage-5-closeout.md`) that load only when entering a workflow stage.
 3. **Pin intent in a living 3-layer blueprint** ([Riftspec Blueprints](https://riftspec.com/blueprints/)) before writing code—agents never guess an unstated requirement (`Not supplied:`), and a deterministic impact linter traces every spec change down to the exact rules it reopens.
 4. **Enforce independent fresh-context judging:** Separate the blueprint architect (`riftspec-architect`), the planner (`riftspec-planner`), the builder (`riftspec-implementer`), and the verifier (`riftspec-reviewer`, `riftspec-security-reviewer`, and optional `riftspec-compliance-reviewer`) into isolated specialist subagents with hard write boundaries, presume-wrong test auditing, and dead-switch grepping.
 5. **Move state out of chat and onto disk (`_internal/`)** while shifting every countable, repeatable check out of model tokens and into zero-dependency Node.js (`.mjs`) verification scripts (`verify-plan.mjs`, `test-diff.mjs`, `audit.mjs`, `gate.mjs`).
@@ -57,7 +57,7 @@ Models treat passive `"see docs/foo.md"` links as optional suggestions, yet stuf
 
 | Ring | Location | Exposure | Role |
 |------|----------|----------|------|
-| **Ring 1: Always-On Posture** | [`templates/AGENTS.md`](templates/AGENTS.md) | **100% (Every turn, ~5k tokens)** | Single source of truth for non-negotiable behavioral invariants, safety boundaries, and **Mandatory Read Gates** into Ring 3 (deployed as `steering/riftspec.md` for Kiro or a managed root block for every other harness). |
+| **Ring 1: Always-On Posture** | [`templates/AGENTS.md`](templates/AGENTS.md) | **100% (Every turn, ~3.4k tokens)** | Single source of truth for non-negotiable behavioral invariants, safety boundaries, and **Mandatory Read Gates** into Ring 3 (deployed as `steering/riftspec.md` for Kiro or a managed root block for every other harness). |
 | **Ring 2: Triggered Entry Points** | [`agents/prompts/*.md`](agents/prompts/) & [`skills/*/SKILL.md`](skills/) | **Descriptions at startup; body on demand** | 8 specialist subagent contracts (compiled per app into `agents/{kiro,pi,claude,qwen,opencode}`) and 6 consolidated, self-contained high-signal skills ([Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)). |
 | **Ring 3: Self-Contained Skill Docs & Scripts** | [`skills/*/references/`](skills/), [`assets/`](skills/), & [`scripts/*.mjs`](skills/) | **0% until read or executed** | Authoritative lifecycle methodology, domain engineering checklists, starter templates, and deterministic `.mjs` scripts bundled inside each owning skill. |
 
@@ -74,9 +74,11 @@ Unknowns are explicitly marked `Not supplied:`—agents are forbidden from guess
 
 ### 3. The Single Evidence-Gated Development Loop
 
-Adopt only the ceremony your task needs (**Start Small → Scale Up**):
-- **Day 1 / Fast Lanes:** Run **`Small Work`** (`<= 2` code/test files or pure doc alignment, zero rule/interface changes) directly with no plan overhead, or prototype freely on a throwaway **`Spike`** (`spike/<slug>`, mechanically blocked from merging/pushing by `push.mjs`) and crystallize what works into a blueprint later.
-- **Planned Work (Multi-Session Features):** Moves through five evidence-gated stages ([`skills/riftspec-lifecycle/references/lifecycle.md`](skills/riftspec-lifecycle/references/lifecycle.md)), with `verify-plan.mjs` checking branch/scope sync, emitting a non-blocking `INFO blueprint-drift` nudge when code changes without touching `docs/blueprints/`, and warning (`WARN criteria-strength`) on static-only `.criteria`.
+Adopt only the ceremony your task needs (**Four-Lane Proportionality Ladder** in [`skills/riftspec-lifecycle/references/lifecycle.md`](skills/riftspec-lifecycle/references/lifecycle.md)):
+- **`Spike` (`spike/<slug>`):** Throwaway exploration prototype with zero blueprint/plan ceremony (mechanically blocked from pushing by `push.mjs`); crystallize proven findings into a blueprint before building on `feature/<slug>`.
+- **`Small Work`:** `<= 2` code/test files or pure doc alignment, `0` modified tests, `0` rule/limit/blueprint/interface changes—execute directly, run fresh verification, and stop.
+- **`Quick Change`:** Bounded `3–6` code/test files (or `<= 2` modified test assertions for an explicit bugfix/refactor) with zero new architecture, blueprint, rule, limit, permission, public-API, or dependency changes—runs a 3-step lightweight loop (5-line inline scope, vertical `RED → GREEN` + `node gate.mjs` + `test-diff.mjs`, and a lightweight blind `riftspec-reviewer` diff check).
+- **`Planned Work`:** `> 6` files or any new architecture, blueprint, rule, limit, permission, public-API, or dependency change—moves through five sharded, evidence-gated stage files (`stage-1-discovery.md`..`stage-5-closeout.md`), with `verify-plan.mjs` checking branch/scope sync, auto-running `test-diff.mjs --plan`, emitting `INFO blueprint-drift`, and warning (`WARN criteria-strength`) on static-only `.criteria`.
 - **Team / Regulated Scale:** Opt in via `AGENTS.md` and `CONTRIBUTING.md` (`Worktrees: required`, `Compliance: required`, `Merge: pr-required`).
 
 ```mermaid
@@ -88,11 +90,11 @@ flowchart LR
     S4 -->|FAIL / 2x Strike| S2
 ```
 
-- **Stage 1 (Discovery — `riftspec-architect`):** Interviews the Owner one focused plane at a time (`docs/blueprints/questions.md`), updates the blueprint, and runs `riftspec-blueprints-lint.mjs` ([`lifecycle.md` §2](skills/riftspec-lifecycle/references/lifecycle.md#2-stage-1-discovery-riftspec-architect)).
-- **Stage 2 (Planning — `riftspec-planner`):** Maps callers, `## Governing Policies`, and predicted touches into `_internal/plans/<slug>.md` (`Branch:`, `Scope:`, `Changelog:`) and runnable `.criteria` so every decision is pinned before coding starts. High-risk or multi-seam plans get a fresh-context red-team pass from `riftspec-reviewer` ([`lifecycle.md` §3](skills/riftspec-lifecycle/references/lifecycle.md#3-stage-2-planning-riftspec-planner)).
-- **Stage 3 (Implementation — `riftspec-implementer`):** Builds on `feature/<slug>` (sibling worktree `../<repo>-wt-<slug>` by default) using vertical tracer-bullet TDD (`RED → GREEN → Mutate`) and commits each seam once `node gate.mjs` and `verify-plan.mjs` pass. Two failures on the same approach trigger the **Two-Strike Rule** to re-plan ([`lifecycle.md` §4](skills/riftspec-lifecycle/references/lifecycle.md#4-stage-3-implementation-riftspec-implementer)).
-- **Stage 4 (Review — `riftspec-reviewer`, `riftspec-security-reviewer`, optional `riftspec-compliance-reviewer`):** Spawns a fresh-context reviewer with a blind-artifact brief (blueprint, plan/criteria, `git diff`—zero builder narrative) to run deterministic gates (`verify-plan.mjs`, `gate.mjs`, `test-diff.mjs`), presume-wrong test audits, dead-switch grepping, and `_internal/scratch/` fault probes. Harnesses without a subagent tool (`codex`, `gemini` CLI) run the scripts and report `UNVERIFIED` rather than faking blind review ([`lifecycle.md` §5](skills/riftspec-lifecycle/references/lifecycle.md#5-stage-4-review-riftspec-reviewer--riftspec-security-reviewer--the-independent-judge)).
-- **Stage 5 (Documentation — `riftspec-documenter`) & Close-Out:** Syncs the plan's `Changelog:` entry into `CHANGELOG.md`, updates repo docs to match built code, and closes out via `Merge: local` squash-merge or `Merge: pr-required` human-approved PR ([`lifecycle.md` §6](skills/riftspec-lifecycle/references/lifecycle.md#6-stage-5-documentation-riftspec-documenter--feature-close-out)).
+- **Stage 1 (Discovery — `riftspec-architect`):** Interviews the Owner one focused plane at a time (`docs/blueprints/questions.md`), updates the blueprint, and runs `riftspec-blueprints-lint.mjs` ([`stage-1-discovery.md`](skills/riftspec-lifecycle/references/stage-1-discovery.md)).
+- **Stage 2 (Planning — `riftspec-planner`):** Scans git-tracked `docs/solutions/` (when present), maps callers, `## Governing Policies`, and predicted touches into `_internal/plans/<slug>.md` (`Branch:`, `Scope:`, `Changelog:`) and runnable `.criteria` so every decision is pinned before coding starts. High-risk or multi-seam plans get a fresh-context red-team pass from `riftspec-reviewer` ([`stage-2-planning.md`](skills/riftspec-lifecycle/references/stage-2-planning.md)).
+- **Stage 3 (Implementation — `riftspec-implementer`):** Provisions isolated sibling worktrees via `worktree.mjs create <slug>` (`../<repo>-wt-<slug>` with symlinked `_internal/`) and builds vertical tracer-bullet TDD (`RED → GREEN → Mutate`), committing each seam once `node gate.mjs` and `verify-plan.mjs --seam <id>` pass. Two failures on the same approach trigger the **Two-Strike Rule** to re-plan ([`stage-3-implementation.md`](skills/riftspec-lifecycle/references/stage-3-implementation.md)).
+- **Stage 4 (Review — `riftspec-reviewer`, `riftspec-security-reviewer`, optional `riftspec-compliance-reviewer`):** Spawns a fresh-context reviewer with a blind-artifact brief (blueprint, plan/criteria, `git diff`—zero builder narrative) to run deterministic gates (`verify-plan.mjs --require-review` auto-running `test-diff.mjs --plan`, `gate.mjs`), presume-wrong test audits, dead-switch grepping, and `_internal/scratch/` fault probes. Harnesses without a subagent tool (`codex`, `gemini` CLI) run the scripts and report `UNVERIFIED` rather than faking blind review ([`stage-4-review.md`](skills/riftspec-lifecycle/references/stage-4-review.md)).
+- **Stage 5 (Documentation — `riftspec-documenter`) & Close-Out:** Syncs the plan's `Changelog:` entry into `CHANGELOG.md`, updates repo docs, cleans worktrees via `worktree.mjs clean <slug>`, closes out via `Merge: local` squash-merge or `Merge: pr-required` human-approved PR, and exports reusable institutional fixes to `docs/solutions/` via `lessons.mjs export-solution` ([`stage-5-closeout.md`](skills/riftspec-lifecycle/references/stage-5-closeout.md)).
 
 ### 4. Strict Role Separation & Unpoisoned Review Judging
 
@@ -114,10 +116,10 @@ One global specialist roster ([`agents/`](agents/)) governs every project with s
 
 Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or `/tmp`):
 - **`handoff.md` (`progress.mjs`; `ctx.mjs` for Kiro CLI):** A `<6000`-character state checkpoint read at session start (via the native hook in Kiro and Ring 1 startup guidance elsewhere) and updated before context fullness crosses `30%` (`ctx.mjs` inspects Kiro CLI session state in `~/.kiro/sessions/cli`; other harnesses use their native context indicator).
-- **`backlog.md`:** Groomed running list of unscheduled work items, bugs, and follow-ups awaiting triage (`Spike`, `Small Work`, or `Planned Work`), keeping large item queues out of chat while keeping `docs/blueprints/questions.md` focused on spec blanks and `_internal/plans/` on active builds.
-- **`lessons.md` (`lessons.mjs`):** Tracks recurring friction. When a pattern is recorded 3 times (`READY`), a retrospective promotes it into a deterministic script check first, a doc/skill second, and an always-on steering rule only as a last resort.
+- **`backlog.md`:** Groomed running list of unscheduled work items, bugs, and follow-ups awaiting triage (`Spike`, `Small Work`, `Quick Change`, or `Planned Work`), keeping large item queues out of chat while keeping `docs/blueprints/questions.md` focused on spec blanks and `_internal/plans/` on active builds.
+- **`lessons.md` & `docs/solutions/` (`lessons.mjs`):** Tracks recurring friction. When a pattern is recorded 3 times (`READY`), a retrospective promotes it into a deterministic script check first, a doc/skill second, and an always-on steering rule only as a last resort; `lessons.mjs export-solution <id>` exports durable institutional fixes into git-tracked `docs/solutions/` so future `riftspec-planner` passes scan them before designing.
 - **`research/` (`research-index.mjs`):** Durable cache of primary sources and cited findings verified by SHA-256 hash so future sessions never pay tokens to re-research the same API or library.
-- **Zero-Dependency Verification Scripts ([`skills/riftspec-lifecycle/scripts/`](skills/riftspec-lifecycle/scripts/) & [`skills/riftspec-security-audit/scripts/`](skills/riftspec-security-audit/scripts/)):** Pure Node.js (`.mjs`) tools (`verify-plan.mjs`, `test-diff.mjs`, `audit.mjs`, `steering-lint.mjs`, `push.mjs`, `progress.mjs`, `lessons.mjs`, `research-index.mjs`, `ctx.mjs`) execute all mechanical checks with zero external `npm` packages.
+- **Zero-Dependency Verification Scripts ([`skills/riftspec-lifecycle/scripts/`](skills/riftspec-lifecycle/scripts/) & [`skills/riftspec-security-audit/scripts/`](skills/riftspec-security-audit/scripts/)):** Pure Node.js (`.mjs`) tools (`verify-plan.mjs`, `test-diff.mjs`, `worktree.mjs`, `hook-helper.mjs`, `audit.mjs`, `steering-lint.mjs`, `push.mjs`, `progress.mjs`, `lessons.mjs`, `research-index.mjs`, `ctx.mjs`) execute mechanical checks and PreToolUse secret/destructive-command guards (`hooks/riftspec-guard-pretool.json`) with zero external `npm` packages.
 
 ---
 
@@ -127,7 +129,7 @@ Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or
 
 | Target Name | Default Path | Ring 1 Conductor (Always-On) | Ring 2 Specialist Subagents (`agents/<app>/`) | Ring 2 & 3 Self-Contained Skills | Hooks |
 |-------------|--------------|------------------------------|-----------------------------------------------|----------------------------------|-------|
-| **`kiro`** | `~/.kiro` | `steering/riftspec.md` (from `templates/AGENTS.md`) | `agents/kiro/riftspec-*.json` → `~/.kiro/agents/riftspec-*.json` (8 specialists with Kiro permissions) | `skills/riftspec-*/` (`SKILL.md`, `references/`, `assets/`, `scripts/`) | `hooks/riftspec-handoff-start.json` |
+| **`kiro`** | `~/.kiro` | `steering/riftspec.md` (from `templates/AGENTS.md`) | `agents/kiro/riftspec-*.json` → `~/.kiro/agents/riftspec-*.json` (8 specialists with Kiro permissions) | `skills/riftspec-*/` (`SKILL.md`, `references/`, `assets/`, `scripts/`) | `hooks/riftspec-handoff-start.json`, `hooks/riftspec-guard-pretool.json` |
 | **`pi`** | `~/.pi/agent` | `AGENTS.md` (managed `<!-- RIFTSPEC -->` bottom block) | `agents/pi/riftspec-*.md` → `~/.pi/agent/agents/riftspec-*.md` (8 specialists with Pi tools) | `skills/riftspec-*/` | — |
 | **`claude`** | `~/.claude` | `CLAUDE.md` (managed `<!-- RIFTSPEC -->` bottom block) | `agents/claude/riftspec-*.md` → `~/.claude/agents/riftspec-*.md` (8 specialists with Claude tools) | `skills/riftspec-*/` | — |
 | **`qwen`** | `~/.qwen` | `QWEN.md` (managed `<!-- RIFTSPEC -->` bottom block) | `agents/qwen/riftspec-*.md` → `~/.qwen/agents/riftspec-*.md` (8 specialists with Qwen tools) | `skills/riftspec-*/` | — |
@@ -135,7 +137,7 @@ Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or
 | **`opencode`** | `~/.config/opencode` | `AGENTS.md` (managed `<!-- RIFTSPEC -->` bottom block) | `agents/opencode/riftspec-*.md` → `~/.config/opencode/agents/riftspec-*.md` (8 specialists) | `skills/riftspec-*/` | — |
 | **`codex`** | `~/.codex` | `AGENTS.md` (managed `<!-- RIFTSPEC -->` bottom block) | — | `skills/riftspec-*/` | — |
 | **`hermes`** | `~/.hermes` | `SOUL.md` (managed `<!-- RIFTSPEC -->` bottom block) | — (uses generic `delegate_task`) | `skills/riftspec-*/` | — |
-| **`agents-global`** | `~/.agents` | `steering/riftspec.md` (optional shared store) | `agents/prompts/riftspec-*.md` → `~/.agents/agents/riftspec-*.md` | `skills/riftspec-*/` | `hooks/riftspec-handoff-start.json` |
+| **`agents-global`** | `~/.agents` | `steering/riftspec.md` (optional shared store) | `agents/prompts/riftspec-*.md` → `~/.agents/agents/riftspec-*.md` | `skills/riftspec-*/` | `hooks/riftspec-handoff-start.json`, `hooks/riftspec-guard-pretool.json` |
 | **Custom (`--add`)** | `<dir>[:<layout>]` | Inferred or specified layout (`pi`, `claude`, `qwen`, `kiro`, `gemini`, `codex`, `hermes`, `opencode`, `agents`, `agents-global`) | Per layout | Per layout | Per layout |
 
 - **Harness capability tiers:**
@@ -177,7 +179,7 @@ node scripts/distribute.mjs --yes
 Unchecking a previously deployed harness (or passing `--remove ~/.config/my-agent`) automatically reads its `.riftspec-manifest.json` and cleanly uninstalls only the Riftspec-managed files while leaving your other configs, MCP servers, and runtime state untouched.
 
 > [!NOTE]
-> **Embedded `riftspec-blueprints` Skill (`v0.4.0`):** This repository ships with [`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md) `0.4.0` embedded out of the box. If you maintain a local checkout of the standalone [`riftspec-blueprints`](https://github.com/TylerJPresley/riftspec-blueprints) repository, `node scripts/distribute.mjs` automatically syncs from `../riftspec-blueprints/skills/riftspec-blueprints` (or `RIFTSPEC_BP_SOURCE`), or you can sync manually with:
+> **Embedded `riftspec-blueprints` Skill (`v0.5.0`):** This repository ships with [`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md) `0.5.0` embedded out of the box. If you maintain a local checkout of the standalone [`riftspec-blueprints`](https://github.com/TylerJPresley/riftspec-blueprints) repository, `node scripts/distribute.mjs` automatically syncs from `../riftspec-blueprints/skills/riftspec-blueprints` (or `RIFTSPEC_BP_SOURCE`), or you can sync manually with:
 > `node scripts/sync-skill.mjs <path-to-riftspec-blueprints>/skills/riftspec-blueprints --target ./skills`
 
 ## Usage
@@ -191,7 +193,7 @@ Open your coding harness inside any project directory and steer it in plain lang
 - **Bootstrap a repository:** `"Check what standard Riftspec project files are missing in this repo and help me bootstrap AGENTS.md, CONTRIBUTING.md, and gate.mjs."`
 - **Start blueprint discovery:** `"Start a Riftspec Blueprint in docs/blueprints/ for this project. Park open questions in docs/blueprints/questions.md and walk me through Layer 1 Vision one focused topic at a time."`
 - **Run a Planned Work feature:** `"Plan and build <feature> from docs/blueprints/. Pin decisions in _internal/plans/<slug>.md and .criteria first, wait for my sign-off, then build test-first and run fresh-context review."`
-- **Triage an unscheduled idea or bug:** `"Log <issue> in _internal/backlog.md and tell me whether it qualifies as a Spike, Small Work, or Planned Work."`
+- **Triage an unscheduled idea or bug:** `"Log <issue> in _internal/backlog.md and tell me whether it qualifies as a Spike, Small Work, Quick Change, or Planned Work."`
 
 ### Verification scripts
 
@@ -270,14 +272,14 @@ Then run `node scripts/distribute.mjs --yes && node scripts/distribute.mjs --che
 ### 4. Enforced Feature Scope, Isolated Worktrees & Human PR Gates
 
 - **Enforced One-Feature Scope (`Scope:` + seam `Files:`):** Declare `Branch: feature/<slug>`, `Scope: src/billing/**, tests/billing.test.mjs`, and `Changelog:` in `_internal/plans/<slug>.md`. `verify-plan.mjs` verifies both `branch-sync` and `scope-sync` against the real git diff and working tree (allowing `CHANGELOG.md` unless `Changelog: none`).
-- **Isolated Git Worktrees (`Worktrees: recommended | required | off` in `CONTRIBUTING.md`):** Defaults to `recommended` for Planned Work using a sibling directory (`git worktree add ../<repo>-wt-<slug> -b feature/<slug>`). Set `Worktrees: required` to make worktree isolation mandatory.
+- **Isolated Git Worktrees (`Worktrees: recommended | required | off` in `CONTRIBUTING.md`):** Defaults to `recommended` for Planned Work via `worktree.mjs create <slug>` (sibling `../<repo>-wt-<slug>` on `feature/<slug>` with symlinked `_internal/`) and `worktree.mjs clean <slug>` at close-out. Set `Worktrees: required` to make worktree isolation mandatory.
 - **Human-in-the-Loop PR Merges (`Merge: local | pr-required` in `CONTRIBUTING.md`):** Defaults to `local` (solo squash-merge). Set `Merge: pr-required` so agents push `feature/<slug>`, open a PR with plan/review/compliance evidence, and stop for human merge approval.
 
 ## Core Documentation
 
 - **[`skills/riftspec-lifecycle/references/vision.md`](skills/riftspec-lifecycle/references/vision.md)** — The problem statement, the 7 Core Assertions (`A1`–`A7`), and the Rings of Exposure.
 - **[`skills/riftspec-lifecycle/references/structure.md`](skills/riftspec-lifecycle/references/structure.md)** — Anatomy of deployed harness layouts (and optional `~/.agents`), required project repository files (`AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `docs/blueprints/`, `gate.mjs`), `_internal/` working folder layout, and script reference table.
-- **[`skills/riftspec-lifecycle/references/lifecycle.md`](skills/riftspec-lifecycle/references/lifecycle.md)** — The single development loop from Triage through Discovery, Planning, Implementation, Review, and Documentation.
+- **[`skills/riftspec-lifecycle/references/lifecycle.md`](skills/riftspec-lifecycle/references/lifecycle.md)** — Four-lane triage (`Spike`, `Small Work`, `Quick Change`, `Planned Work`), backlog grooming, and router into focused stage files: [`stage-1-discovery.md`](skills/riftspec-lifecycle/references/stage-1-discovery.md), [`stage-2-planning.md`](skills/riftspec-lifecycle/references/stage-2-planning.md), [`stage-3-implementation.md`](skills/riftspec-lifecycle/references/stage-3-implementation.md), [`stage-4-review.md`](skills/riftspec-lifecycle/references/stage-4-review.md), and [`stage-5-closeout.md`](skills/riftspec-lifecycle/references/stage-5-closeout.md).
 - **[`skills/riftspec-lifecycle/references/roles-and-standing-rules.md`](skills/riftspec-lifecycle/references/roles-and-standing-rules.md)** — Specialist write scopes, the 7-Part Specialist Brief, universal standing rules, `CONFLICT` protocol, structured reply format (`D1/C1/A1/P1/N1`), context handoffs, research cache, and retrospective lesson promotion.
 - **[`skills/riftspec-security-audit/references/security-and-audit.md`](skills/riftspec-security-audit/references/security-and-audit.md)** — Secure-by-default principles, 9-point security review checklist, and mechanical dependency/license/secret auditing via `skills/riftspec-security-audit/scripts/audit.mjs`.
 - **[`skills/riftspec-lifecycle/references/engineering-craft.md`](skills/riftspec-lifecycle/references/engineering-craft.md)** — Domain engineering checklists (Requirements/EARS, Architecture, Backend/APIs, Data, Systems/CLI, Web/Frontend, Cloud Ops, Reliability/SRE, Product).

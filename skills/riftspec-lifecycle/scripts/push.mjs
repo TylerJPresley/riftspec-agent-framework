@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Push a completed plan's branch to origin: the current branch only, never forced, no tags.
-// usage: node ~/.kiro/skills/riftspec-lifecycle/scripts/push.mjs [--dry-run] [--integrate]
+// usage: node ~/.agents/skills/riftspec-lifecycle/scripts/push.mjs [--dry-run] [--integrate]
 // It refuses only on bad arguments, no repository or origin, a detached HEAD, a spike/*
 // throwaway branch, a protected branch (main, master, develop) without --integrate, a dirty tree (untracked files that are
 // not ignored count), or a failed git push. A diverged origin is refused by git itself and

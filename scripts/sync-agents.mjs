@@ -49,6 +49,16 @@ const PI_TO_OPENCODE_TOOLS = {
   bash: "bash",
 };
 
+const PI_TO_KIRO_TOOLS = {
+  read: "read",
+  grep: "grep",
+  find: "glob",
+  ls: "glob",
+  write: "write",
+  edit: "write",
+  bash: "shell",
+};
+
 const QWEN_ALLOWED_COLORS = new Set([
   "red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"
 ]);
@@ -128,13 +138,19 @@ export function renderAppMarkdownAgent(app, parsed) {
 }
 
 export function renderKiroAgentJson(parsed, existingJsonPath) {
-  const { name, description, prompt } = parsed;
+  const { name, description, tools, prompt } = parsed;
+  const kiroTools = Array.isArray(tools) && tools.length > 0
+    ? mapTools(tools, PI_TO_KIRO_TOOLS, [])
+    : ["read", "grep", "glob", "write", "shell"];
   const base = fs.existsSync(existingJsonPath)
     ? JSON.parse(fs.readFileSync(existingJsonPath, "utf8"))
-    : { name, description, prompt, tools: ["read", "grep", "glob", "write", "shell"], resources: [], model: "auto" };
+    : { name, description, prompt, tools: kiroTools, resources: [], model: "auto" };
   base.name = name;
   if (description) base.description = description;
   base.prompt = prompt;
+  if (Array.isArray(tools) && tools.length > 0) {
+    base.tools = kiroTools;
+  }
 
   if (base.permissions && Array.isArray(base.permissions.rules)) {
     for (const rule of base.permissions.rules) {

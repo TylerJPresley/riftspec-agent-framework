@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Hook helper: `handoff` prints _internal/handoff.md at session start; `lint` lints a written blueprint.
-// usage: node hook-helper.mjs <handoff|lint>   (hook event JSON on STDIN)
+// Hook helper: `handoff` prints _internal/handoff.md at session start; `lint` lints a written blueprint; `guard` blocks secret paths and destructive shell commands.
+// usage: node hook-helper.mjs <handoff|lint|guard>   (hook event JSON on STDIN)
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -46,5 +46,66 @@ if (mode === "lint") {
     }
     process.exit(0);
   }
+}
+
+if (mode === "guard") {
+  const ti = event.tool_input || event.input || {};
+  const rawPath = typeof ti.path === "string" ? ti.path : typeof ti.file_path === "string" ? ti.file_path : "";
+  const rawCmd = typeof ti.command === "string" ? ti.command : typeof ti.cmd === "string" ? ti.cmd : "";
+
+  const ENV_SAFE = new Set([".env.example", ".env.sample", ".env.template"]);
+  const block = (reason) => {
+    process.stderr.write(`hook-helper guard BLOCKED: ${reason}\n`);
+    process.exit(2);
+  };
+
+  const isSecretPath = (candidate, { requireStemForExt = false } = {}) => {
+    const norm = candidate.replace(/\\/g, "/");
+    const base = path.posix.basename(norm);
+    const baseLower = base.toLowerCase();
+    const isEnvSecret = (baseLower === ".env" || baseLower.startsWith(".env.")) && !ENV_SAFE.has(baseLower);
+    const isKeyOrCert = requireStemForExt
+      ? /.+\.(?:pem|key|p12|pfx|jks)$/i.test(base)
+      : /\.(?:pem|key|p12|pfx|jks)$/i.test(base);
+    const isSshKey = /^id_(?:rsa|ed25519)/i.test(base);
+    const isCredsFile = baseLower === "credentials.json";
+    const isSensitiveDir = /(?:^|\/)\.(?:aws|ssh|gnupg)(?:\/|$)/i.test(norm);
+    return isEnvSecret || isKeyOrCert || isSshKey || isCredsFile || isSensitiveDir;
+  };
+
+  if (rawPath && isSecretPath(rawPath)) {
+    block(`secret path access denied (${rawPath})`);
+  }
+
+  if (rawCmd) {
+    const cmdTokens = rawCmd
+      .split(/[\s;&|<>()`"']+/)
+      .flatMap((t) => {
+        const eq = t.indexOf("=");
+        return eq >= 0 ? [t, t.slice(eq + 1)] : [t];
+      })
+      .map((t) => t.replace(/^[,:]+|[,:]+$/g, ""))
+      .filter(Boolean);
+    for (const tok of cmdTokens) {
+      if (isSecretPath(tok, { requireStemForExt: true })) {
+        block(`secret path access denied in shell command (${tok})`);
+      }
+    }
+
+    const gitPrefix = "\\bgit\\b(?:\\s+(?:-[Cc]\\s+\\S+|--git-dir(?:=\\S+|\\s+\\S+)|--work-tree(?:=\\S+|\\s+\\S+)))*";
+    const destructiveChecks = [
+      [new RegExp(`${gitPrefix}\\s+push\\b[^\\n;&|]*(?:\\s--force\\b|\\s-[a-zA-Z]*f[a-zA-Z]*\\b)`), "destructive force push (git push --force/-f)"],
+      [new RegExp(`${gitPrefix}\\s+push\\b[^\\n;&|]*\\s\\+[^\\s;&|]+`), "destructive force push (git push +<ref>)"],
+      [new RegExp(`${gitPrefix}\\s+push\\b[^\\n;&|]*\\s(?:[^\\s;&|]*:)?(?:refs\\/heads\\/)?(?:main|master|develop)(?=$|\\s|[;&|])`), "direct push to protected branch (use push.mjs)"],
+      [new RegExp(`${gitPrefix}\\s+reset\\b[^\\n;&|]*\\s--hard\\b`), "destructive reset (git reset --hard)"],
+      [new RegExp(`${gitPrefix}\\s+clean\\b[^\\n;&|]*(?:\\s-[a-zA-Z]*f[a-zA-Z]*\\b|\\s--force\\b)`), "destructive clean (git clean -f)"],
+      [/(?:^\s*|[;&|\n]\s*|\$\(\s*|`\s*)sudo\s+/m, "destructive privilege escalation (sudo)"],
+    ];
+    for (const [re, reason] of destructiveChecks) {
+      if (re.test(rawCmd)) block(reason);
+    }
+  }
+
+  process.exit(0);
 }
 process.exit(0);

@@ -98,3 +98,29 @@ test("keeps already ignored _internal untouched", () => {
   assert.doesNotMatch(before, /_internal/);
   fs.rmSync(p, { recursive: true, force: true });
 });
+
+test("excludes _internal cleanly inside a linked git worktree", () => {
+  const base = mkproj();
+  const mainRepo = path.join(base, "main");
+  const wt = path.join(base, "wt-feature");
+  fs.mkdirSync(mainRepo, { recursive: true });
+  try {
+    assert.equal(spawnSync("git", ["init", "-q", mainRepo]).status, 0);
+    assert.equal(spawnSync("git", ["-C", mainRepo, "config", "user.email", "t@t.t"]).status, 0);
+    assert.equal(spawnSync("git", ["-C", mainRepo, "config", "user.name", "t"]).status, 0);
+    assert.equal(spawnSync("git", ["-C", mainRepo, "config", "commit.gpgsign", "false"]).status, 0);
+    fs.writeFileSync(path.join(mainRepo, "README.md"), "# demo\n");
+    assert.equal(spawnSync("git", ["-C", mainRepo, "add", "README.md"]).status, 0);
+    assert.equal(spawnSync("git", ["-C", mainRepo, "commit", "-q", "-m", "init"]).status, 0);
+    assert.equal(spawnSync("git", ["-C", mainRepo, "worktree", "add", "-q", "-b", "feature/wt", wt]).status, 0);
+    assert.ok(fs.statSync(path.join(wt, ".git")).isFile(), "linked worktree .git should be a file");
+
+    const r = run(wt, ["show"]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(fs.existsSync(file(wt)), "handoff.md exists under worktree _internal");
+    assert.equal(spawnSync("git", ["-C", wt, "check-ignore", "-q", "_internal"]).status, 0);
+  } finally {
+    spawnSync("git", ["-C", mainRepo, "worktree", "remove", "--force", wt]);
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});

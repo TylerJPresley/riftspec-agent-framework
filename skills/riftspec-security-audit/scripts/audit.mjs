@@ -19,9 +19,12 @@ const ECOSYSTEMS = [
   { manifest: "go.mod", eco: "go", hint: "install govulncheck and go-licenses" },
   { manifest: "pom.xml", eco: "maven", hint: "install OWASP dependency-check" },
   { manifest: "build.gradle", eco: "gradle", hint: "install OWASP dependency-check" },
+  { manifest: "Gemfile", eco: "bundler", hint: "install bundler-audit" },
+  { manifest: "composer.json", eco: "composer", hint: "run `composer audit`" },
 ];
 
 const CHECK_ORDER = ["licenses", "advisories", "install-scripts", "unpinned", "secrets", "code-patterns"];
+const NPM_DEP_CHECKS = ["licenses", "advisories", "install-scripts", "unpinned"];
 const SEV_RANK = { critical: 0, high: 1, medium: 2, low: 3 };
 
 const REJECT_PREFIXES = [
@@ -34,18 +37,29 @@ const SECRET_PATTERNS = [
   { name: "private-key", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   { name: "github-token", re: /gh[pousr]_[A-Za-z0-9]{36,}/ },
   { name: "slack-token", re: /xox[baprs]-[A-Za-z0-9-]{10,}/ },
-  { name: "generic-secret", re: /(api[_-]?key|secret|token|passw(or)?d)\s*[:=]\s*["'][^"'\s]{12,}["']/i },
+  {
+    name: "generic-secret",
+    re: /(?:api[_-]?key|secret|token|passw(?:or)?d)\s*[:=]\s*(["'])([^"'\s]{12,})\1/gi,
+    filterNonSecret: true,
+  },
 ];
+
+const SECRET_ASSIGN_RE = /(?:["']?[A-Za-z0-9_.-]*(?:key|secret|token|pass(?:word|wd)?|auth|cred(?:ential)?|bearer|private|signing|hmac|jwt|oauth|webhook|pat)[A-Za-z0-9_.-]*["']?)\s*[:=]\s*["']([^"'\s]{20,})["']/gi;
+const ENTROPY_THRESHOLD = 4.2;
 
 const CODE_PATTERNS = [
   { name: "eval-call", re: /\beval\s*\(/, sev: "medium" },
+  { name: "shell-eval", re: /(?:^|[;&|]\s*)eval\s+\S/, sev: "medium", exts: new Set([".sh"]) },
   { name: "new-function", re: /\bnew Function\s*\(/, sev: "medium" },
   { name: "exec-string", re: /\b(?:exec|execSync)\s*\(\s*(?:`|["'][^"']*["']\s*\+)/, sev: "medium" },
   { name: "inner-html", re: /\.innerHTML\s*=/, sev: "low" },
   { name: "tls-off", re: /rejectUnauthorized\s*:\s*false/, sev: "low" },
 ];
 
-const CODE_EXT = new Set([".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".html"]);
+const CODE_EXT = new Set([
+  ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".html",
+  ".py", ".go", ".rs", ".sh", ".rb", ".java", ".kt",
+]);
 const WALK_SKIP = new Set([".git", "node_modules", "_internal", "dist", "build", "out", "coverage"]);
 // File names like the secret set are never opened for scanning.
 const SECRET_FILE_RE = /(^|\/)(\.env(\..*)?|.*\.pem|.*\.key|id_rsa.*|id_ed25519.*|id_ecdsa.*|id_dsa.*|\.netrc|credentials\.json|.*\.p12|.*\.pfx|.*\.jks)$/;
@@ -383,17 +397,41 @@ function main() {
     return;
   }
 
-  // ---- non-npm: everything NOT RUN ----
+  // ---- non-npm: dependency checks NOT RUN, secrets & code-patterns still run ----
   let devInfoLine = null;
   if (others.length) {
     const h = others[0].hint;
-    for (const c of CHECK_ORDER) {
+    for (const c of NPM_DEP_CHECKS) {
       status[c] = "NOT RUN";
       detailFile[c] = writeDetail(c, [h]);
       hint[c] = h;
     }
   }
+  runSecretAndCode(dir, status, counts, detailFile, top, writeDetail);
   reportAndExit({ base, eco, status, counts, detailFile, hint, top, decisions, extraLines, devInfoLine, npmRan: false });
+}
+
+function shannonEntropy(str) {
+  if (!str) return 0;
+  const freq = new Map();
+  for (const ch of str) freq.set(ch, (freq.get(ch) || 0) + 1);
+  let h = 0;
+  const len = str.length;
+  for (const count of freq.values()) {
+    const p = count / len;
+    h -= p * Math.log2(p);
+  }
+  return h;
+}
+
+function isLikelyNonSecret(val) {
+  if (/:\/\//.test(val)) return true; // URL
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val)) return true; // UUID
+  if (/^[0-9a-f]{32,}$/i.test(val)) return true; // MD5 / SHA hex digest
+  if (/(?:example|dummy|placeholder|changeme|sample|fake|your[_-]|xxxx|000000|123456)/i.test(val)) return true;
+  if (/(.)\1{5,}/.test(val)) return true; // repeated chars
+  if (/^[./].*\/|\.(?:js|mjs|ts|py|go|rs|java|kt|rb|sh|json|ya?ml|toml|md|txt|html|css|pem|key)$/i.test(val)) return true;
+  return false;
 }
 
 function runSecretAndCode(dir, status, counts, detailFile, top, writeDetail) {
@@ -415,18 +453,44 @@ function runSecretAndCode(dir, status, counts, detailFile, top, writeDetail) {
     const lines = text.split("\n");
     // secrets
     for (let i = 0; i < lines.length; i++) {
+      let matchedKnown = false;
       for (const pat of SECRET_PATTERNS) {
-        if (pat.re.test(lines[i])) {
+        let hit = false;
+        if (pat.filterNonSecret) {
+          for (const m of lines[i].matchAll(pat.re)) {
+            if (!isLikelyNonSecret(m[2])) {
+              hit = true;
+              break;
+            }
+          }
+        } else {
+          hit = pat.re.test(lines[i]);
+        }
+        if (hit) {
+          matchedKnown = true;
           const loc = `${rel}:${i + 1} ${pat.name}`;
           secretFindings.push(`high ${loc}`);
           top.push({ sev: "high", check: "secrets", target: loc, note: pat.name });
         }
       }
+      if (!matchedKnown) {
+        for (const m of lines[i].matchAll(SECRET_ASSIGN_RE)) {
+          const val = m[1];
+          if (!isLikelyNonSecret(val) && shannonEntropy(val) >= ENTROPY_THRESHOLD) {
+            const loc = `${rel}:${i + 1} high-entropy-secret`;
+            secretFindings.push(`high ${loc}`);
+            top.push({ sev: "high", check: "secrets", target: loc, note: "high-entropy-secret" });
+            break;
+          }
+        }
+      }
     }
     // code patterns
-    if (CODE_EXT.has(path.extname(file))) {
+    const ext = path.extname(file);
+    if (CODE_EXT.has(ext)) {
       for (let i = 0; i < lines.length; i++) {
         for (const pat of CODE_PATTERNS) {
+          if (pat.exts && !pat.exts.has(ext)) continue;
           if (pat.re.test(lines[i])) {
             const loc = `${rel}:${i + 1} ${pat.name}`;
             codeFindings.push(`${pat.sev} ${loc}`);

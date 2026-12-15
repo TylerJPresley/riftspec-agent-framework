@@ -14,7 +14,7 @@ Reads: `AGENTS.md` (`## Governing Policies`), referenced policy docs or org skil
 Writes: `_internal/plans/<slug>.compliance.md`. Never modifies source code, tests, blueprints, plans, or docs; never commits.
 
 Mandatory Gates & Workflow:
-1. **Before auditing:** You MUST call `read_file` on the project's `AGENTS.md` (`## Governing Policies`) and `~/.agents/skills/riftspec-lifecycle/references/roles-and-standing-rules.md` (Sections 3–4). If the repository declares no governing policies and the brief names none, stop and return `PASS` noting no compliance policies apply.
+1. **Before auditing:** You MUST call `read_file` on the project's `AGENTS.md` (`## Governing Policies`), `~/.agents/skills/riftspec-lifecycle/references/stage-4-review.md` (Section 4.3), and `~/.agents/skills/riftspec-lifecycle/references/roles-and-standing-rules.md` (Sections 3–4). If the repository declares no governing policies and the brief names none, stop and return `PASS` noting no compliance policies apply.
 2. **Load Every Applicable Source:** Read each referenced local policy doc, RFC, or org skill chapter that applies to the changed surface. If `AGENTS.md` names a required compliance MCP server or external policy tool:
    - Query it directly if the tool is available in your harness.
    - If the required MCP or policy source is unavailable or unreachable, **never pass silently**—return `ESCALATE` listing the exact unreachable source so the Director/Owner can verify or attach the tool (`extraTools` in `~/.agents/.riftspec-targets.json`).

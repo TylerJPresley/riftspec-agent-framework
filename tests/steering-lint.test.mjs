@@ -161,3 +161,48 @@ test("real templates and skills folders pass steering-lint", () => {
   assert.match(r.out, /steering lint OK/);
   assert.doesNotMatch(r.out, /WARN/);
 });
+
+test("fails when always-on steering exceeds default 5000-token budget and honors --max-tokens override", () => {
+  const d = tmp();
+  // ~5250 tokens (> default 5000)
+  const oversized = "# T\n\nIntent: x\nApplies: y\n\n" + "a".repeat(21000) + "\n";
+  steeringFile(path.join(d, "steering"), "big.md", oversized);
+
+  const defRun = run(["--steering-dir", path.join(d, "steering"), "--skills-dir", path.join(d, "skills")]);
+  assert.strictEqual(defRun.code, 1, defRun.out);
+  assert.match(defRun.out, /FAIL always-on steering exceeds budget: ~\d+ tokens > 5000/);
+
+  // Raising --max-tokens allows the file
+  const raisedRun = run([
+    "--steering-dir", path.join(d, "steering"),
+    "--skills-dir", path.join(d, "skills"),
+    "--max-tokens", "6000",
+  ]);
+  assert.strictEqual(raisedRun.code, 0, raisedRun.out);
+  assert.match(raisedRun.out, /steering lint OK/);
+
+  // Tightening --max-tokens fails a small steering file
+  const dSmall = tmp();
+  steeringFile(path.join(dSmall, "steering"), "small.md", VALID_STEERING + "word ".repeat(20) + "\n");
+  const tightRun = run([
+    "--steering-dir", path.join(dSmall, "steering"),
+    "--skills-dir", path.join(dSmall, "skills"),
+    "--max-tokens", "10",
+  ]);
+  assert.strictEqual(tightRun.code, 1, tightRun.out);
+  assert.match(tightRun.out, /FAIL always-on steering exceeds budget: ~\d+ tokens > 10/);
+});
+
+test("rejects invalid --max-tokens values (0, -1, abc) with exit 2", () => {
+  const d = tmp();
+  steeringFile(path.join(d, "steering"), "a.md", VALID_STEERING);
+  for (const bad of ["0", "-1", "abc"]) {
+    const r = run([
+      "--steering-dir", path.join(d, "steering"),
+      "--skills-dir", path.join(d, "skills"),
+      "--max-tokens", bad,
+    ]);
+    assert.strictEqual(r.code, 2, `expected exit 2 for --max-tokens ${bad}, got ${r.code} (${r.out})`);
+    assert.match(r.out, /invalid --max-tokens/i);
+  }
+});

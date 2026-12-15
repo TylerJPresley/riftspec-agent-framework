@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 // Run a plan's acceptance criteria and print a short summary. Full output goes to a log.
-// usage: node ~/.agents/skills/riftspec-lifecycle/scripts/verify-plan.mjs <criteria-file> [--timeout SECONDS] [--log FILE] [--check] [--require-review] [--require-compliance]
+// usage: node ~/.agents/skills/riftspec-lifecycle/scripts/verify-plan.mjs <criteria-file> [--timeout SECONDS] [--log FILE] [--seam ID] [--check] [--require-review] [--require-compliance] [--require-security]
 // --check only validates the file (parses, no duplicate names, no empty commands, at least one criterion) and runs nothing; exit 2 if invalid.
-// --require-review additionally verifies that the sibling <slug>.review.md file exists and starts with "PASS".
+// --seam ID runs only criteria matching seam ID (prefix, [ID], ID:, or ID word), still enforcing Branch and Scope checks.
+// --require-review additionally verifies that the sibling <slug>.review.md file exists and starts with "PASS" (plus Reviewed Commit SHA freshness and failing sibling .security.md).
+// --require-security requires sibling <slug>.security.md with first line "PASS".
 // criteria file: one criterion per line, `name :: shell command`; `#` starts a comment.
 // A criterion passes when its command exits 0. Exit code: 0 all pass, 1 any fail, 2 usage error.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 const MAX_REVIEW_ROUNDS = 3;
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : dflt; };
-const VALUE_FLAGS = new Set(["--timeout", "--log"]);
+const VALUE_FLAGS = new Set(["--timeout", "--log", "--seam"]);
 const rawArg = argv.find((a, i) => !a.startsWith("--") && !(i > 0 && VALUE_FLAGS.has(argv[i - 1])));
 const file = rawArg && !fs.existsSync(rawArg) && fs.existsSync(path.join("_internal", "plans", `${rawArg}.criteria`))
   ? path.join("_internal", "plans", `${rawArg}.criteria`)
@@ -23,7 +26,12 @@ const file = rawArg && !fs.existsSync(rawArg) && fs.existsSync(path.join("_inter
 const checkOnly = argv.includes("--check");
 const requireReview = argv.includes("--require-review");
 const requireCompliance = argv.includes("--require-compliance");
-if (!file || !fs.existsSync(file)) { console.error("usage: verify-plan.mjs <criteria-file|plan-slug> [--timeout SECONDS] [--log FILE] [--check] [--require-review] [--require-compliance]"); process.exit(2); }
+const requireSecurity = argv.includes("--require-security");
+const seamFlagIdx = argv.indexOf("--seam");
+const seamFilter = seamFlagIdx >= 0 ? argv[seamFlagIdx + 1] : null;
+const USAGE = "usage: verify-plan.mjs <criteria-file|plan-slug> [--timeout SECONDS] [--log FILE] [--seam ID] [--check] [--require-review] [--require-compliance] [--require-security]";
+if (seamFlagIdx >= 0 && (!seamFilter || seamFilter.startsWith("--"))) { console.error(USAGE); process.exit(2); }
+if (!file || !fs.existsSync(file)) { console.error(USAGE); process.exit(2); }
 const timeoutMs = (Number(opt("--timeout", 600)) || 600) * 1000;
 const logFile = opt("--log", path.join("_internal", "scratch", `verify-${path.basename(file)}.log`));
 
@@ -33,9 +41,9 @@ function validateCommandSyntax(cmd, lineNo) {
     console.error(`${file}:${lineNo}: shell syntax error: ${(sh.stderr || "").trim()}`);
     process.exit(2);
   }
-  const nodeEvalRe = /\bnode\s+-e\s+'([^']+)'/g;
+  const nodeEvalSingleRe = /\bnode\s+(?:-e|--eval)\s+'([^']+)'/g;
   let m;
-  while ((m = nodeEvalRe.exec(cmd)) !== null) {
+  while ((m = nodeEvalSingleRe.exec(cmd)) !== null) {
     try {
       new vm.Script(m[1]);
     } catch (err) {
@@ -43,6 +51,24 @@ function validateCommandSyntax(cmd, lineNo) {
       process.exit(2);
     }
   }
+  const nodeEvalDoubleRe = /\bnode\s+(?:-e|--eval)\s+"((?:\\.|[^"\\])+)"/g;
+  while ((m = nodeEvalDoubleRe.exec(cmd)) !== null) {
+    const rawCode = m[1];
+    // Skip shell-interpolated snippets ($(...), ${...}, or unescaped backticks) to avoid false positives.
+    if (/(?<!\\)(?:\$\(|\$\{|`)/.test(rawCode)) continue;
+    const unescaped = rawCode.replace(/\\(["\\$`])/g, "$1");
+    try {
+      new vm.Script(unescaped);
+    } catch (err) {
+      console.error(`${file}:${lineNo}: node -e syntax error: ${err.message}`);
+      process.exit(2);
+    }
+  }
+}
+
+function getHeadSha(startDir) {
+  const r = spawnSync("git", ["-C", startDir, "rev-parse", "--verify", "HEAD"], { encoding: "utf8" });
+  return r.status === 0 ? (r.stdout || "").trim() : null;
 }
 
 function checkReviewVerdict() {
@@ -54,7 +80,31 @@ function checkReviewVerdict() {
   }
   const raw = fs.readFileSync(reviewFile, "utf8");
   const firstLine = (raw.split(/\r?\n/).find((l) => l.trim().length > 0) || "").trim();
+  const planFile = file.replace(/(\.criteria|\.txt)$/, "") + ".md";
+  const hasPlan = fs.existsSync(planFile);
+  const planDir = path.dirname(path.resolve(reviewFile));
+  const headSha = getHeadSha(planDir);
   if (firstLine === "PASS") {
+    const commitLineMatch = raw.match(/^Reviewed\s+Commit:\s*(.+)$/im);
+    if (headSha) {
+      if (!commitLineMatch && hasPlan) {
+        console.log("FAIL  review-verdict  [missing Reviewed Commit: <sha>]");
+        return false;
+      }
+      if (commitLineMatch) {
+        const rawSha = commitLineMatch[1].trim().split(/\s+/)[0].replace(/^`|`$/g, "").toLowerCase();
+        const headLower = headSha.toLowerCase();
+        const headShort = headLower.slice(0, 7);
+        if (!/^[0-9a-f]{7,40}$/.test(rawSha) || !headLower.startsWith(rawSha)) {
+          console.log(`FAIL  review-verdict  [STALE REVIEW (${rawSha} != ${headShort}) — re-run riftspec-reviewer on current HEAD]`);
+          return false;
+        }
+      }
+    }
+    if (hasPlan && headSha && (!/evidence\s+quality/i.test(raw) || !/not\s+verified/i.test(raw))) {
+      console.log("FAIL  review-verdict  [missing Evidence Quality and/or NOT VERIFIED disclosure]");
+      return false;
+    }
     if (!checkOnly && fs.existsSync(roundsFile)) {
       try { fs.rmSync(roundsFile, { force: true }); } catch {}
     }
@@ -72,7 +122,8 @@ function checkReviewVerdict() {
       if (Array.isArray(parsed.failHashes)) history = parsed.failHashes;
     } catch {}
   }
-  const hash = crypto.createHash("sha256").update(raw.trim()).digest("hex");
+  const reviewSha256 = crypto.createHash("sha256").update(raw.trim()).digest("hex");
+  const hash = `${reviewSha256}:${headSha || ""}`;
   if (!checkOnly && !history.includes(hash)) {
     history.push(hash);
     try {
@@ -92,12 +143,23 @@ function checkBranchSync() {
   const planFile = file.replace(/(\.criteria|\.txt)$/, "") + ".md";
   if (!fs.existsSync(planFile)) return true;
   const raw = fs.readFileSync(planFile, "utf8");
-  const match = raw.match(/^Branch:\s*(\S+)/m);
-  if (!match || match[1].startsWith("<")) return true;
-  const declared = match[1].trim();
+  const match = raw.match(/^Branch:\s*(.+)$/m);
   const planDir = path.dirname(path.resolve(planFile));
   const inside = spawnSync("git", ["-C", planDir, "rev-parse", "--is-inside-work-tree"], { encoding: "utf8" });
   if (inside.status !== 0 || (inside.stdout || "").trim() !== "true") return true;
+  if (!match || !match[1].trim()) {
+    if (requireReview && getHeadSha(planDir)) {
+      console.log(`FAIL  branch-sync  [missing Branch: header in ${planFile}]`);
+      return false;
+    }
+    return true;
+  }
+  const rawBranch = match[1].trim();
+  if (/<[^>\s]+>/.test(rawBranch)) {
+    console.log(`FAIL  branch-sync  [placeholder Branch: (${rawBranch})]`);
+    return false;
+  }
+  const declared = rawBranch.split(/\s+/)[0];
   const head = spawnSync("git", ["-C", planDir, "symbolic-ref", "--quiet", "--short", "HEAD"], { encoding: "utf8" });
   const active = head.status === 0 ? (head.stdout || "").trim() : "";
   if (active !== declared) {
@@ -176,6 +238,8 @@ function checkScopeSync() {
   const planFile = file.replace(/(\.criteria|\.txt)$/, "") + ".md";
   if (!fs.existsSync(planFile)) return true;
   const raw = fs.readFileSync(planFile, "utf8");
+  const planDir = path.dirname(path.resolve(planFile));
+  const repoRoot = findRepoRoot(planDir);
   const patterns = new Set();
   const addToken = (tok) => {
     const cleaned = tok.trim().replace(/[.;]+$/, "").replace(/^`|`$/g, "").trim();
@@ -183,6 +247,12 @@ function checkScopeSync() {
     patterns.add(cleaned);
   };
   const scopeMatch = raw.match(/^Scope:\s*(.+)$/m);
+  if (scopeMatch && /<[^>\n]+>/.test(scopeMatch[1])) {
+    if (repoRoot) {
+      console.log(`FAIL  scope-sync  [placeholder Scope: (${scopeMatch[1].trim()})]`);
+      return false;
+    }
+  }
   if (scopeMatch) {
     for (const part of scopeMatch[1].split(",")) addToken(part);
   }
@@ -191,15 +261,19 @@ function checkScopeSync() {
   while ((fm = filesRe.exec(raw)) !== null) {
     for (const part of fm[1].split(",")) addToken(part);
   }
-  if (patterns.size === 0) return true;
+  if (patterns.size === 0) {
+    if (requireReview && repoRoot && getHeadSha(repoRoot)) {
+      console.log(`FAIL  scope-sync  [missing Scope: header or seam Files: in ${planFile}]`);
+      return false;
+    }
+    return true;
+  }
 
   const changelogMatch = raw.match(/^Changelog:\s*(.+)$/m);
   if (!changelogMatch || !/^none\b/i.test(changelogMatch[1].trim())) {
     patterns.add("CHANGELOG.md");
   }
 
-  const planDir = path.dirname(path.resolve(planFile));
-  const repoRoot = findRepoRoot(planDir);
   if (!repoRoot) return true;
 
   const changed = collectChangedFiles(repoRoot);
@@ -213,12 +287,26 @@ function checkScopeSync() {
   return true;
 }
 
-function repoHasBlueprints(repoRoot) {
-  const bpDir = path.join(repoRoot, "docs", "blueprints");
-  if (fs.existsSync(bpDir) && fs.statSync(bpDir).isDirectory()) {
-    try {
-      if (fs.readdirSync(bpDir).some((n) => n.endsWith(".md"))) return true;
-    } catch {}
+function getCustomBlueprintDir(repoRoot) {
+  const agentsMd = path.join(repoRoot, "AGENTS.md");
+  if (!fs.existsSync(agentsMd)) return null;
+  const text = fs.readFileSync(agentsMd, "utf8");
+  const m = text.match(/^\s*[-*]?\s*Riftspec Blueprints Directory:\s*(.+)$/im);
+  if (!m) return null;
+  const raw = m[1].trim().replace(/^`|`$/g, "").replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
+  if (!raw || raw.startsWith("<")) return null;
+  return raw;
+}
+
+function repoHasBlueprints(repoRoot, customDir) {
+  const dirsToCheck = [path.join(repoRoot, "docs", "blueprints")];
+  if (customDir) dirsToCheck.unshift(path.join(repoRoot, customDir));
+  for (const bpDir of dirsToCheck) {
+    if (fs.existsSync(bpDir) && fs.statSync(bpDir).isDirectory()) {
+      try {
+        if (fs.readdirSync(bpDir).some((n) => n.endsWith(".md"))) return true;
+      } catch {}
+    }
   }
   try {
     return fs.readdirSync(repoRoot).some((n) => /^rsb-.+\.md$/i.test(n));
@@ -230,11 +318,18 @@ function repoHasBlueprints(repoRoot) {
 function checkBlueprintDrift() {
   const planDir = path.dirname(path.resolve(file));
   const repoRoot = findRepoRoot(planDir);
-  if (!repoRoot || !repoHasBlueprints(repoRoot)) return;
+  if (!repoRoot) return;
+  const customDir = getCustomBlueprintDir(repoRoot);
+  if (!repoHasBlueprints(repoRoot, customDir)) return;
   const changed = collectChangedFiles(repoRoot);
   if (changed.size === 0) return;
 
-  const isBlueprint = (f) => /(^|\/)rsb-[^/]+\.md$/i.test(f) || /^docs\/blueprints\/.+\.md$/i.test(f) || /blueprint[^/]*\.md$/i.test(f);
+  const customPrefix = customDir ? `${customDir}/` : null;
+  const isBlueprint = (f) =>
+    /(^|\/)rsb-[^/]+\.md$/i.test(f) ||
+    /^docs\/blueprints\/.+\.md$/i.test(f) ||
+    (customPrefix !== null && f.startsWith(customPrefix) && f.endsWith(".md")) ||
+    /blueprint[^/]*\.md$/i.test(f);
   if ([...changed].some(isBlueprint)) return;
 
   const isNonSource = (f) =>
@@ -327,6 +422,86 @@ function checkComplianceVerdict() {
   return true;
 }
 
+function checkTestDiff() {
+  const planFile = file.replace(/(\.criteria|\.txt)$/, "") + ".md";
+  if (!fs.existsSync(planFile)) return true;
+  const planDir = path.dirname(path.resolve(planFile));
+  const repoRoot = findRepoRoot(planDir);
+  if (!repoRoot || !getHeadSha(repoRoot)) return true;
+  const testDiffScript = path.join(path.dirname(fileURLToPath(import.meta.url)), "test-diff.mjs");
+  if (!fs.existsSync(testDiffScript)) return true;
+  const r = spawnSync(process.execPath, [testDiffScript, "--plan", path.resolve(planFile), "--cwd", repoRoot], {
+    encoding: "utf8",
+  });
+  if (r.status === 0) {
+    console.log(`PASS  test-diff  (${planFile})`);
+    return true;
+  }
+  const combined = `${r.stdout || ""}\n${r.stderr || ""}`;
+  const findings = combined
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => /^(?:UNNAMED|NOREASON|WEAKENED)\b/.test(l));
+  const summary = findings.length > 0
+    ? findings.join("; ")
+    : combined.trim().split(/\r?\n/).filter(Boolean).pop() || `exit ${r.status}`;
+  console.log(`FAIL  test-diff  [${summary}]`);
+  return false;
+}
+
+function checkSecurityVerdict() {
+  const secFile = file.replace(/(\.criteria|\.txt)$/, "") + ".security.md";
+  const exists = fs.existsSync(secFile);
+  if (!requireSecurity && !(requireReview && exists)) return true;
+  if (!exists) {
+    console.log(`FAIL  security-verdict  [missing ${secFile} — spawn riftspec-security-reviewer in fresh context]`);
+    return false;
+  }
+  const raw = fs.readFileSync(secFile, "utf8");
+  const firstLine = (raw.split(/\r?\n/).find((l) => l.trim().length > 0) || "").trim();
+  if (firstLine !== "PASS") {
+    console.log(`FAIL  security-verdict  [${secFile} first line is "${firstLine}", expected "PASS"]`);
+    return false;
+  }
+  console.log(`PASS  security-verdict  (${secFile})`);
+  return true;
+}
+
+function checkPlanHeaders() {
+  const planFile = file.replace(/(\.criteria|\.txt)$/, "") + ".md";
+  if (!fs.existsSync(planFile)) return;
+  const raw = fs.readFileSync(planFile, "utf8");
+  const issues = [];
+  const branchMatch = raw.match(/^Branch:\s*(.+)$/m);
+  if (!branchMatch || !branchMatch[1].trim()) {
+    issues.push("missing Branch: header");
+  } else if (/<[^>\s]+>/.test(branchMatch[1])) {
+    issues.push(`placeholder Branch: (${branchMatch[1].trim()})`);
+  }
+  const scopeMatch = raw.match(/^Scope:\s*(.+)$/m);
+  if (!scopeMatch || !scopeMatch[1].trim()) {
+    issues.push("missing Scope: header");
+  } else if (/<[^>\n]+>/.test(scopeMatch[1])) {
+    issues.push(`placeholder Scope: (${scopeMatch[1].trim()})`);
+  }
+  if (issues.length > 0) {
+    console.log(`WARN  plan-headers  [${planFile}: ${issues.join("; ")}]`);
+  }
+}
+
+function escapeRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function matchesSeam(name, seamId) {
+  const esc = escapeRegex(seamId.trim());
+  if (!esc) return false;
+  const startsRe = new RegExp(`^${esc}(?:$|[^A-Za-z0-9])`, "i");
+  const bracketRe = new RegExp(`\\[${esc}\\]`, "i");
+  const tokenRe = new RegExp(`(?:^|[^A-Za-z0-9])${esc}(?::|\\s|$)`, "i");
+  return startsRe.test(name) || bracketRe.test(name) || tokenRe.test(name);
+}
+
 const criteria = [];
 for (const [i, raw] of fs.readFileSync(file, "utf8").split("\n").entries()) {
   const line = raw.trim();
@@ -340,18 +515,25 @@ for (const [i, raw] of fs.readFileSync(file, "utf8").split("\n").entries()) {
   criteria.push(c);
 }
 if (!criteria.length) { console.error("no criteria found"); process.exit(2); }
+const activeCriteria = seamFilter ? criteria.filter((c) => matchesSeam(c.name, seamFilter)) : criteria;
+if (seamFilter && !activeCriteria.length) {
+  console.error(`no criteria matched --seam "${seamFilter}" in ${file}`);
+  process.exit(2);
+}
 if (checkOnly) {
-  console.log(`ok: ${criteria.length} criteria in ${file}`);
-  checkCriteriaStrength(criteria);
+  console.log(`ok: ${activeCriteria.length} criteria in ${file}${seamFilter ? ` (seam: ${seamFilter})` : ""}`);
+  checkCriteriaStrength(activeCriteria);
+  checkPlanHeaders();
   const reviewPass = !requireReview || checkReviewVerdict();
   const compliancePass = checkComplianceVerdict();
-  if (!reviewPass || !compliancePass) process.exit(1);
+  const securityPass = checkSecurityVerdict();
+  if (!reviewPass || !compliancePass || !securityPass) process.exit(1);
   process.exit(0);
 }
 
 fs.mkdirSync(path.dirname(logFile), { recursive: true });
 const log = [];
-const results = criteria.map((c) => {
+const results = activeCriteria.map((c) => {
   const t0 = Date.now();
   const r = spawnSync("bash", ["-c", c.cmd], { encoding: "utf8", timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
   const timedOut = r.error?.code === "ETIMEDOUT";
@@ -372,6 +554,8 @@ const branchOk = checkBranchSync();
 const scopeOk = checkScopeSync();
 checkBlueprintDrift();
 const reviewOk = !requireReview || checkReviewVerdict();
+const testDiffOk = !requireReview || checkTestDiff();
 const complianceOk = checkComplianceVerdict();
+const securityOk = checkSecurityVerdict();
 
-process.exit(failed.length || !branchOk || !scopeOk || !reviewOk || !complianceOk ? 1 : 0);
+process.exit(failed.length || !branchOk || !scopeOk || !reviewOk || !testDiffOk || !complianceOk || !securityOk ? 1 : 0);

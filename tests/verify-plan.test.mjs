@@ -384,3 +384,493 @@ test("--check emits advisory WARN criteria-strength when all criteria are static
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("--require-review enforces Reviewed Commit SHA freshness and tracks identical FAIL rounds across commits", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-sha-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    git(["config", "user.email", "test@example.com"]);
+    git(["config", "user.name", "Test"]);
+    fs.writeFileSync(path.join(dir, "app.mjs"), "export const v = 1;\n");
+    git(["add", "app.mjs"]);
+    git(["commit", "-m", "c1"]);
+    const head1 = git(["rev-parse", "HEAD"]).stdout.trim();
+    const head1Short = head1.slice(0, 7);
+
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const crit = path.join(plansDir, "sha.criteria");
+    const rev = path.join(plansDir, "sha.review.md");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(crit, "ok :: true\n");
+
+    // Reviewed Commit matching HEAD -> PASS
+    fs.writeFileSync(rev, `PASS\nReviewed Commit: ${head1Short}\n- Looks good\n`);
+    let r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}review-verdict/);
+
+    // New commit after PASS -> STALE REVIEW
+    fs.writeFileSync(path.join(dir, "app.mjs"), "export const v = 2;\n");
+    git(["add", "app.mjs"]);
+    git(["commit", "-m", "c2"]);
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /STALE REVIEW/);
+
+    // Identical FAIL text across 3 distinct commits still escalates to 3-round CONFLICT
+    const capCrit = path.join(plansDir, "ident.criteria");
+    const capRev = path.join(plansDir, "ident.review.md");
+    fs.writeFileSync(capCrit, "ok :: true\n");
+    fs.writeFileSync(capRev, "FAIL\n- Same bug still present\n");
+
+    r = spawnSync("node", [tool, capCrit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /round 1\/3/);
+
+    // Same commit + same text stays deduplicated at round 1/3
+    r = spawnSync("node", [tool, capCrit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /round 1\/3/);
+
+    // Commit 3 + identical FAIL text -> round 2/3
+    fs.writeFileSync(path.join(dir, "app.mjs"), "export const v = 3;\n");
+    git(["add", "app.mjs"]);
+    git(["commit", "-m", "c3"]);
+    r = spawnSync("node", [tool, capCrit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /round 2\/3/);
+
+    // Commit 4 + identical FAIL text -> round 3/3 CONFLICT
+    fs.writeFileSync(path.join(dir, "app.mjs"), "export const v = 4;\n");
+    git(["add", "app.mjs"]);
+    git(["commit", "-m", "c4"]);
+    r = spawnSync("node", [tool, capCrit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /CONFLICT {2}review-verdict.*failed 3 review rounds \(max 3\) — HALT/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("security verdict gate blocks FAIL/ESCALATE under --require-review and enforces PASS under --require-security", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-sec-"));
+  try {
+    const crit = path.join(dir, "sec.criteria");
+    const rev = path.join(dir, "sec.review.md");
+    const sec = path.join(dir, "sec.security.md");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(crit, "ok :: true\n");
+    fs.writeFileSync(rev, "PASS\n");
+
+    // Without .security.md: --require-review passes, --require-security fails
+    let r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-security"], { encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}security-verdict {2}\[missing/);
+
+    // Existing .security.md with FAIL blocks --require-review even without --require-security
+    fs.writeFileSync(sec, "FAIL\n- Hardcoded secret found\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}security-verdict.*first line is "FAIL"/);
+
+    // Existing .security.md with ESCALATE blocks --require-review
+    fs.writeFileSync(sec, "ESCALATE\n- Unresolved high finding\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}security-verdict.*first line is "ESCALATE"/);
+
+    // PASS .security.md satisfies both --require-review and --require-security
+    fs.writeFileSync(sec, "PASS\n- Clean audit\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}security-verdict/);
+
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-security"], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}security-verdict/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("--seam filters criteria by seam ID while still enforcing Branch and Scope checks", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-seam-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    git(["config", "user.email", "test@example.com"]);
+    git(["config", "user.name", "Test"]);
+    fs.writeFileSync(path.join(dir, "a.txt"), "1\n");
+    git(["add", "a.txt"]);
+    git(["commit", "-m", "init"]);
+    git(["checkout", "-b", "feature/seams"]);
+
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const planMd = path.join(plansDir, "seams.md");
+    const crit = path.join(plansDir, "seams.criteria");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(planMd, "# seams\n\nBranch: feature/seams\nScope: a.txt\nChangelog: none — test\n");
+    fs.writeFileSync(
+      crit,
+      [
+        "S1: alpha :: true",
+        "check [s1] beta :: true",
+        "S10: tenth :: exit 1",
+        "S2: gamma :: exit 1",
+      ].join("\n") + "\n"
+    );
+
+    // --seam S1 runs only S1 criteria and passes
+    let r = spawnSync("node", [tool, crit, "--seam", "S1", "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /2\/2 criteria pass/);
+    assert.match(r.stdout, /PASS {2}branch-sync/);
+    assert.match(r.stdout, /PASS {2}scope-sync/);
+
+    // --seam with zero matches exits 2
+    r = spawnSync("node", [tool, crit, "--seam", "S99", "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+
+    // Scope check is still enforced under --seam
+    fs.writeFileSync(path.join(dir, "outside.txt"), "nope\n");
+    r = spawnSync("node", [tool, crit, "--seam", "S1", "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}scope-sync/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("blueprint-drift respects custom Riftspec Blueprints Directory in AGENTS.md", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-custom-bp-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    git(["config", "user.email", "test@example.com"]);
+    git(["config", "user.name", "Test"]);
+    fs.mkdirSync(path.join(dir, "specs", "bp"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "AGENTS.md"), "# Repo\n\nRiftspec Blueprints Directory: specs/bp\n");
+    fs.writeFileSync(path.join(dir, "specs", "bp", "vision.md"), "# Vision\n");
+    fs.writeFileSync(path.join(dir, "src", "app.mjs"), "export const a = 1;\n");
+    git(["add", "."]);
+    git(["commit", "-m", "init"]);
+    git(["checkout", "-b", "feature/bp-custom"]);
+
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const planMd = path.join(plansDir, "custom.md");
+    const crit = path.join(plansDir, "custom.criteria");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(planMd, "# custom\n\nBranch: feature/bp-custom\nScope: src/**, specs/bp/**\nChangelog: none — test\n");
+    fs.writeFileSync(crit, "ok :: true\n");
+
+    // Source changed without custom blueprint dir edit -> INFO blueprint-drift
+    fs.writeFileSync(path.join(dir, "src", "app.mjs"), "export const a = 2;\n");
+    let r = spawnSync("node", [tool, crit, "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /INFO {2}blueprint-drift/);
+
+    // Custom blueprint updated too -> no blueprint-drift
+    fs.writeFileSync(path.join(dir, "specs", "bp", "vision.md"), "# Vision\n\nUpdated.\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout, /INFO {2}blueprint-drift/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("--check catches double-quoted node -e syntax errors and warns on missing/placeholder Branch/Scope headers", () => {
+  const badDouble = run('broken_dq :: node -e "const x = ;"\n', ["--check"]);
+  assert.equal(badDouble.status, 2);
+  assert.match(badDouble.stderr, /node -e syntax error/);
+
+  const goodDouble = run('good_dq :: node -e "const x = 1; console.log(\\"ok\\")"\n', ["--check"]);
+  assert.equal(goodDouble.status, 0, goodDouble.stdout + goodDouble.stderr);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-hdrs-"));
+  try {
+    const crit = path.join(dir, "hdr.criteria");
+    const plan = path.join(dir, "hdr.md");
+    fs.writeFileSync(crit, "unit :: node -e \"process.exit(0)\"\n");
+
+    // Missing Branch and Scope -> WARN plan-headers, exit 0
+    fs.writeFileSync(plan, "# hdr: plan\n\n## 1. Goal\n");
+    let r = spawnSync("node", [tool, crit, "--check"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /WARN {2}plan-headers.*missing Branch:.*missing Scope:/);
+
+    // Placeholder text -> WARN plan-headers, exit 0
+    fs.writeFileSync(plan, "# hdr: plan\n\nBranch: feature/<slug>\nScope: <paths>\n");
+    r = spawnSync("node", [tool, crit, "--check"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /WARN {2}plan-headers.*placeholder Branch:.*placeholder Scope:/);
+
+    // Concrete Branch and Scope -> no WARN plan-headers
+    fs.writeFileSync(plan, "# hdr: plan\n\nBranch: feature/hdr\nScope: src/**\n");
+    r = spawnSync("node", [tool, crit, "--check"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout, /WARN {2}plan-headers/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("--require-review accepts backticked Reviewed Commit SHA with trailing note", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-bt-sha-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    git(["config", "user.email", "test@example.com"]);
+    git(["config", "user.name", "Test"]);
+    fs.writeFileSync(path.join(dir, "app.mjs"), "export const v = 1;\n");
+    git(["add", "app.mjs"]);
+    git(["commit", "-m", "init"]);
+    const headShort = git(["rev-parse", "HEAD"]).stdout.trim().slice(0, 7);
+
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const crit = path.join(plansDir, "bt.criteria");
+    const rev = path.join(plansDir, "bt.review.md");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(crit, "ok :: true\n");
+    fs.writeFileSync(rev, `PASS\nReviewed Commit: \`${headShort}\` (feat: trailing note)\n- Verified\n`);
+
+    const r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}review-verdict/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("--require-review with sibling plan in git requires Reviewed Commit SHA and Evidence Quality / NOT VERIFIED disclosure", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-strict-rev-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    git(["config", "user.email", "test@example.com"]);
+    git(["config", "user.name", "Test"]);
+    fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "src", "app.mjs"), "export const v = 1;\n");
+    git(["add", "."]);
+    git(["commit", "-m", "init"]);
+    git(["checkout", "-b", "feature/strict-rev"]);
+    fs.writeFileSync(path.join(dir, "src", "app.mjs"), "export const v = 2;\n");
+    git(["add", "."]);
+    git(["commit", "-m", "feat: update"]);
+    const headShort = git(["rev-parse", "HEAD"]).stdout.trim().slice(0, 7);
+
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const planMd = path.join(plansDir, "strict.md");
+    const crit = path.join(plansDir, "strict.criteria");
+    const rev = path.join(plansDir, "strict.review.md");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(
+      planMd,
+      "# strict: plan\n\nBranch: feature/strict-rev\nScope: src/**\nChangelog: none — test\n\n## 6. Existing tests changed\nNone.\n"
+    );
+    fs.writeFileSync(crit, "ok :: true\n");
+
+    // 1. Missing Reviewed Commit -> FAIL
+    fs.writeFileSync(rev, "PASS\nEvidence Quality: all assertions run live.\n");
+    let r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}review-verdict {2}\[missing Reviewed Commit: <sha>\]/);
+
+    // 2. Has Reviewed Commit but missing Evidence Quality / NOT VERIFIED -> FAIL
+    fs.writeFileSync(rev, `PASS\nReviewed Commit: ${headShort}\n- Looks fine\n`);
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}review-verdict.*Evidence Quality|NOT VERIFIED/i);
+
+    // 3. Has Reviewed Commit + Evidence Quality but missing NOT VERIFIED -> FAIL
+    fs.writeFileSync(rev, `PASS\nReviewed Commit: ${headShort}\n### Evidence Quality\n- Unit tests executed live.\n`);
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}review-verdict.*Evidence Quality|NOT VERIFIED/i);
+
+    // 4. Has Reviewed Commit + NOT VERIFIED but missing Evidence Quality -> FAIL
+    fs.writeFileSync(rev, `PASS\nReviewed Commit: ${headShort}\nNOT VERIFIED: live network integration.\n`);
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}review-verdict.*Evidence Quality|NOT VERIFIED/i);
+
+    // 5. Has Reviewed Commit + BOTH Evidence Quality and NOT VERIFIED -> PASS
+    fs.writeFileSync(
+      rev,
+      `PASS\nReviewed Commit: ${headShort}\n### Evidence Quality\n- Unit tests executed live.\nNOT VERIFIED: live network integration.\n`
+    );
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}review-verdict/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("--require-review auto-runs test-diff against sibling plan in git and blocks UNNAMED or WEAKENED tests", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-tdiff-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    git(["config", "user.email", "test@example.com"]);
+    git(["config", "user.name", "Test"]);
+    fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "tests", "app.test.mjs"), 'test("a", () => {\n  assert.equal(1, 1);\n  assert.equal(2, 2);\n});\n');
+    git(["add", "."]);
+    git(["commit", "-m", "init"]);
+    git(["checkout", "-b", "feature/tdiff"]);
+
+    // Modify existing test file (adding assertion, not yet named in plan)
+    fs.writeFileSync(
+      path.join(dir, "tests", "app.test.mjs"),
+      'test("a", () => {\n  assert.equal(1, 1);\n  assert.equal(2, 2);\n  assert.equal(3, 3);\n});\n'
+    );
+    git(["add", "."]);
+    git(["commit", "-m", "test: expand test"]);
+    const headShort = git(["rev-parse", "HEAD"]).stdout.trim().slice(0, 7);
+
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const planMd = path.join(plansDir, "tdiff.md");
+    const crit = path.join(plansDir, "tdiff.criteria");
+    const rev = path.join(plansDir, "tdiff.review.md");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(crit, "ok :: true\n");
+    fs.writeFileSync(rev, `PASS\nReviewed Commit: ${headShort}\n### Evidence Quality\n- Verified live.\nNOT VERIFIED: none.\n`);
+
+    // 1. Existing test modified but NOT listed in plan -> FAIL test-diff (UNNAMED)
+    fs.writeFileSync(
+      planMd,
+      "# tdiff: plan\n\nBranch: feature/tdiff\nScope: tests/**\nChangelog: none — test\n\n## 6. Existing tests changed\n"
+    );
+    let r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}test-diff {2}\[.*UNNAMED tests\/app\.test\.mjs/);
+
+    // 2. Named in plan with reason -> PASS test-diff
+    fs.writeFileSync(
+      planMd,
+      "# tdiff: plan\n\nBranch: feature/tdiff\nScope: tests/**\nChangelog: none — test\n\n## 6. Existing tests changed\n- tests/app.test.mjs :: added assertion for new edge case\n"
+    );
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}test-diff/);
+
+    // 3. Unlisted weakened test -> FAIL test-diff (WEAKENED)
+    fs.writeFileSync(path.join(dir, "tests", "app.test.mjs"), 'test("a", () => {\n  assert.equal(1, 1);\n});\n');
+    fs.writeFileSync(
+      planMd,
+      "# tdiff: plan\n\nBranch: feature/tdiff\nScope: tests/**\nChangelog: none — test\n\n## 6. Existing tests changed\n"
+    );
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}test-diff {2}\[.*WEAKENED tests\/app\.test\.mjs/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("execution fails when sibling plan in git has raw <placeholder> in Branch: or Scope:", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-ph-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    git(["config", "user.email", "test@example.com"]);
+    git(["config", "user.name", "Test"]);
+    fs.writeFileSync(path.join(dir, "a.txt"), "1\n");
+    git(["add", "."]);
+    git(["commit", "-m", "init"]);
+    git(["checkout", "-b", "feature/ph"]);
+
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const planMd = path.join(plansDir, "ph.md");
+    const crit = path.join(plansDir, "ph.criteria");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(crit, "ok :: true\n");
+
+    // Placeholder Branch: <slug> -> FAIL execution
+    fs.writeFileSync(planMd, "# ph: plan\n\nBranch: <slug>\nScope: a.txt\n");
+    let r = spawnSync("node", [tool, crit, "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}branch-sync.*placeholder Branch:/);
+
+    // Placeholder Scope: <comma-separated paths> -> FAIL execution
+    fs.writeFileSync(planMd, "# ph: plan\n\nBranch: feature/ph\nScope: <comma-separated paths>\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}scope-sync.*placeholder Scope:/);
+
+    // Concrete values -> PASS execution
+    fs.writeFileSync(planMd, "# ph: plan\n\nBranch: feature/ph\nScope: a.txt\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("--require-review in git fails when sibling plan omits Branch: or Scope: (without seam Files:)", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-req-hdrs-"));
+  try {
+    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    git(["init", "-b", "main"]);
+    git(["config", "user.email", "test@example.com"]);
+    git(["config", "user.name", "Test"]);
+    fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "src", "app.mjs"), "export const v = 1;\n");
+    git(["add", "."]);
+    git(["commit", "-m", "init"]);
+    git(["checkout", "-b", "feature/req-hdrs"]);
+    fs.writeFileSync(path.join(dir, "src", "app.mjs"), "export const v = 2;\n");
+    git(["add", "."]);
+    git(["commit", "-m", "feat: update"]);
+    const headShort = git(["rev-parse", "HEAD"]).stdout.trim().slice(0, 7);
+
+    const plansDir = path.join(dir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const planMd = path.join(plansDir, "req.md");
+    const crit = path.join(plansDir, "req.criteria");
+    const rev = path.join(plansDir, "req.review.md");
+    const logPath = path.join(dir, "out.log");
+    fs.writeFileSync(crit, "ok :: true\n");
+    fs.writeFileSync(
+      rev,
+      `PASS\nReviewed Commit: ${headShort}\n### Evidence Quality\n- Verified live.\nNOT VERIFIED: none.\n`
+    );
+
+    // 1. Missing Branch: header -> FAIL branch-sync under --require-review
+    fs.writeFileSync(planMd, "# req: plan\n\nScope: src/**\nChangelog: none — test\n");
+    let r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}branch-sync.*missing Branch:/i);
+
+    // 2. Missing Scope: header AND no seam Files: -> FAIL scope-sync under --require-review
+    fs.writeFileSync(planMd, "# req: plan\n\nBranch: feature/req-hdrs\nChangelog: none — test\n");
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}scope-sync.*missing Scope:/i);
+
+    // 3. Branch: + per-seam Files: (without top-level Scope:) -> PASS
+    fs.writeFileSync(
+      planMd,
+      "# req: plan\n\nBranch: feature/req-hdrs\nChangelog: none — test\n\n## 5. Seams\n- [ ] S1 Update app. Files: `src/app.mjs`. Depends on: none.\n"
+    );
+    r = spawnSync("node", [tool, crit, "--log", logPath, "--require-review"], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}branch-sync/);
+    assert.match(r.stdout, /PASS {2}scope-sync/);
+    assert.match(r.stdout, /PASS {2}review-verdict/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
