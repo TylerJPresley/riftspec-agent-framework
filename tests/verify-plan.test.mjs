@@ -874,3 +874,115 @@ test("--require-review in git fails when sibling plan omits Branch: or Scope: (w
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("resolves active git worktree root without dereferencing _internal symlink", () => {
+  const worktreeTool = path.join(
+    path.dirname(new URL(import.meta.url).pathname),
+    "..",
+    "skills",
+    "riftspec-lifecycle",
+    "scripts",
+    "worktree.mjs"
+  );
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-plan-wt-"));
+  const wtDir = path.resolve(dir, "..", `${path.basename(dir)}-wt-wt-check`);
+  try {
+    const gitIn = (cwd, args) => spawnSync("git", args, { cwd, encoding: "utf8" });
+    gitIn(dir, ["init", "-b", "main"]);
+    gitIn(dir, ["config", "user.email", "test@example.com"]);
+    gitIn(dir, ["config", "user.name", "Test"]);
+    fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "src", "app.mjs"), "export const v = 1;\n");
+    fs.writeFileSync(
+      path.join(dir, "tests", "app.test.mjs"),
+      'test("a", () => {\n  assert.equal(1, 1);\n  assert.equal(2, 2);\n});\n'
+    );
+    fs.writeFileSync(path.join(dir, "README.md"), "# Demo\n");
+    gitIn(dir, ["add", "."]);
+    gitIn(dir, ["commit", "-m", "init"]);
+
+    const wtCreate = spawnSync("node", [worktreeTool, "create", "wt-check", "--cwd", dir], { encoding: "utf8" });
+    assert.equal(wtCreate.status, 0, wtCreate.stdout + wtCreate.stderr);
+    assert.ok(fs.lstatSync(path.join(wtDir, "_internal")).isSymbolicLink());
+
+    const plansDir = path.join(wtDir, "_internal", "plans");
+    fs.mkdirSync(plansDir, { recursive: true });
+    const planRel = path.join("_internal", "plans", "wt-check.md");
+    const critRel = path.join("_internal", "plans", "wt-check.criteria");
+    const revAbs = path.join(plansDir, "wt-check.review.md");
+    fs.writeFileSync(
+      path.join(wtDir, planRel),
+      [
+        "# wt-check: plan",
+        "",
+        "Branch: feature/wt-check",
+        "Scope: src/**",
+        "Changelog: none — test",
+        "",
+        "## 6. Existing tests changed",
+        "None.",
+      ].join("\n") + "\n"
+    );
+    fs.writeFileSync(path.join(wtDir, critRel), "ok :: true\n");
+
+    // 1. Out-of-scope edit + weakened existing test committed in worktree -> must NOT fail-open to main
+    fs.writeFileSync(path.join(wtDir, "README.md"), "# Out of scope edit\n");
+    fs.writeFileSync(path.join(wtDir, "tests", "app.test.mjs"), 'test("a", () => {\n  assert.equal(1, 1);\n});\n');
+    gitIn(wtDir, ["add", "."]);
+    gitIn(wtDir, ["commit", "-m", "flawed commit"]);
+    const sha1Short = gitIn(wtDir, ["rev-parse", "HEAD"]).stdout.trim().slice(0, 7);
+    fs.writeFileSync(
+      revAbs,
+      `PASS\nReviewed Commit: ${sha1Short}\n### Evidence Quality\n- Verified live.\nNOT VERIFIED: none.\n`
+    );
+
+    let r = spawnSync("node", [tool, critRel, "--require-review"], { cwd: wtDir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}branch-sync {2}\(feature\/wt-check\)/);
+    assert.match(r.stdout, /FAIL {2}scope-sync {2}\[out-of-scope file\(s\): README\.md, tests\/app\.test\.mjs\]/);
+    assert.match(r.stdout, /PASS {2}review-verdict/);
+    assert.match(r.stdout, /FAIL {2}test-diff {2}\[.*UNNAMED tests\/app\.test\.mjs.*WEAKENED tests\/app\.test\.mjs/);
+
+    // 2. Clean in-scope commit in worktree -> stale review first, then full PASS after review update
+    fs.writeFileSync(path.join(wtDir, "README.md"), "# Demo\n");
+    fs.writeFileSync(
+      path.join(wtDir, "tests", "app.test.mjs"),
+      'test("a", () => {\n  assert.equal(1, 1);\n  assert.equal(2, 2);\n});\n'
+    );
+    fs.writeFileSync(path.join(wtDir, "src", "app.mjs"), "export const v = 2;\n");
+    gitIn(wtDir, ["add", "."]);
+    gitIn(wtDir, ["commit", "-m", "clean in-scope commit"]);
+    const sha2Short = gitIn(wtDir, ["rev-parse", "HEAD"]).stdout.trim().slice(0, 7);
+
+    r = spawnSync("node", [tool, critRel, "--require-review"], { cwd: wtDir, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL {2}review-verdict {2}\[STALE REVIEW/);
+
+    fs.writeFileSync(
+      revAbs,
+      `PASS\nReviewed Commit: ${sha2Short}\n### Evidence Quality\n- Verified live.\nNOT VERIFIED: none.\n`
+    );
+    r = spawnSync("node", [tool, critRel, "--require-review"], { cwd: wtDir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}branch-sync {2}\(feature\/wt-check\)/);
+    assert.match(r.stdout, /PASS {2}scope-sync {2}\(1 changed file\(s\) within plan scope\)/);
+    assert.match(r.stdout, /PASS {2}review-verdict/);
+    assert.match(r.stdout, /PASS {2}test-diff/);
+
+    // 3. Dereferenced primary-repo criteria path passed from inside worktree also resolves active worktree
+    const primaryCritAbs = path.join(dir, "_internal", "plans", "wt-check.criteria");
+    r = spawnSync("node", [tool, primaryCritAbs, "--require-review"], { cwd: wtDir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /PASS {2}branch-sync {2}\(feature\/wt-check\)/);
+    assert.match(r.stdout, /PASS {2}scope-sync {2}\(1 changed file\(s\) within plan scope\)/);
+    assert.match(r.stdout, /PASS {2}review-verdict/);
+    assert.match(r.stdout, /PASS {2}test-diff/);
+  } finally {
+    if (fs.existsSync(wtDir)) {
+      spawnSync("node", [worktreeTool, "clean", "wt-check", "--delete-branch", "--cwd", dir], { encoding: "utf8" });
+    }
+    fs.rmSync(wtDir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

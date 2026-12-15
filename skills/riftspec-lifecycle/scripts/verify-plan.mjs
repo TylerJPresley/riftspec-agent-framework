@@ -66,6 +66,63 @@ function validateCommandSyntax(cmd, lineNo) {
   }
 }
 
+function findRepoRoot(startDir) {
+  const top = spawnSync("git", ["-C", startDir, "rev-parse", "--show-toplevel"], { encoding: "utf8" });
+  return top.status === 0 ? (top.stdout || "").trim() : null;
+}
+
+function safeRealpath(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return null;
+  }
+}
+
+function isSymlink(p) {
+  try {
+    return fs.lstatSync(p).isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
+
+function findNearestInternalDir(absPath) {
+  let cur = path.dirname(absPath);
+  while (true) {
+    if (path.basename(cur) === "_internal") return cur;
+    if (fs.existsSync(path.join(cur, ".git"))) return null;
+    const parent = path.dirname(cur);
+    if (parent === cur) return null;
+    cur = parent;
+  }
+}
+
+// Resolve the active git repo/worktree root from a logical plan/criteria path BEFORE
+// git dereferences a symlinked `<worktree>/_internal -> <primary>/_internal`.
+function resolveActiveRepoDir(targetPath) {
+  const absPath = path.resolve(targetPath);
+  const internalDir = findNearestInternalDir(absPath);
+  if (internalDir) {
+    const logicalRoot = path.dirname(internalDir);
+    if (isSymlink(internalDir)) {
+      const wtRoot = findRepoRoot(logicalRoot);
+      if (wtRoot) return wtRoot;
+    }
+    const cwdRoot = findRepoRoot(process.cwd());
+    if (cwdRoot) {
+      const realTarget = safeRealpath(internalDir);
+      const realCwdInternal = safeRealpath(path.join(cwdRoot, "_internal"));
+      if (realTarget && realCwdInternal && realTarget === realCwdInternal) {
+        return cwdRoot;
+      }
+    }
+    const root = findRepoRoot(logicalRoot);
+    if (root) return root;
+  }
+  return findRepoRoot(path.dirname(absPath));
+}
+
 function getHeadSha(startDir) {
   const r = spawnSync("git", ["-C", startDir, "rev-parse", "--verify", "HEAD"], { encoding: "utf8" });
   return r.status === 0 ? (r.stdout || "").trim() : null;
@@ -82,8 +139,8 @@ function checkReviewVerdict() {
   const firstLine = (raw.split(/\r?\n/).find((l) => l.trim().length > 0) || "").trim();
   const planFile = file.replace(/(\.criteria|\.txt)$/, "") + ".md";
   const hasPlan = fs.existsSync(planFile);
-  const planDir = path.dirname(path.resolve(reviewFile));
-  const headSha = getHeadSha(planDir);
+  const repoRoot = resolveActiveRepoDir(reviewFile);
+  const headSha = repoRoot ? getHeadSha(repoRoot) : null;
   if (firstLine === "PASS") {
     const commitLineMatch = raw.match(/^Reviewed\s+Commit:\s*(.+)$/im);
     if (headSha) {
@@ -144,11 +201,10 @@ function checkBranchSync() {
   if (!fs.existsSync(planFile)) return true;
   const raw = fs.readFileSync(planFile, "utf8");
   const match = raw.match(/^Branch:\s*(.+)$/m);
-  const planDir = path.dirname(path.resolve(planFile));
-  const inside = spawnSync("git", ["-C", planDir, "rev-parse", "--is-inside-work-tree"], { encoding: "utf8" });
-  if (inside.status !== 0 || (inside.stdout || "").trim() !== "true") return true;
+  const repoRoot = resolveActiveRepoDir(planFile);
+  if (!repoRoot) return true;
   if (!match || !match[1].trim()) {
-    if (requireReview && getHeadSha(planDir)) {
+    if (requireReview && getHeadSha(repoRoot)) {
       console.log(`FAIL  branch-sync  [missing Branch: header in ${planFile}]`);
       return false;
     }
@@ -160,7 +216,7 @@ function checkBranchSync() {
     return false;
   }
   const declared = rawBranch.split(/\s+/)[0];
-  const head = spawnSync("git", ["-C", planDir, "symbolic-ref", "--quiet", "--short", "HEAD"], { encoding: "utf8" });
+  const head = spawnSync("git", ["-C", repoRoot, "symbolic-ref", "--quiet", "--short", "HEAD"], { encoding: "utf8" });
   const active = head.status === 0 ? (head.stdout || "").trim() : "";
   if (active !== declared) {
     console.log(`FAIL  branch-sync  [plan declares "${declared}", active git branch is "${active || "(detached)"}"]`);
@@ -185,11 +241,6 @@ function globToRegex(pattern) {
     .replace(/\/__GLOBSTAR__\//g, "(?:/|/.+/)")
     .replace(/__GLOBSTAR_ANY__/g, ".*");
   return new RegExp(`^${re}$`);
-}
-
-function findRepoRoot(startDir) {
-  const top = spawnSync("git", ["-C", startDir, "rev-parse", "--show-toplevel"], { encoding: "utf8" });
-  return top.status === 0 ? (top.stdout || "").trim() : null;
 }
 
 function collectChangedFiles(repoRoot) {
@@ -238,8 +289,7 @@ function checkScopeSync() {
   const planFile = file.replace(/(\.criteria|\.txt)$/, "") + ".md";
   if (!fs.existsSync(planFile)) return true;
   const raw = fs.readFileSync(planFile, "utf8");
-  const planDir = path.dirname(path.resolve(planFile));
-  const repoRoot = findRepoRoot(planDir);
+  const repoRoot = resolveActiveRepoDir(planFile);
   const patterns = new Set();
   const addToken = (tok) => {
     const cleaned = tok.trim().replace(/[.;]+$/, "").replace(/^`|`$/g, "").trim();
@@ -316,8 +366,7 @@ function repoHasBlueprints(repoRoot, customDir) {
 }
 
 function checkBlueprintDrift() {
-  const planDir = path.dirname(path.resolve(file));
-  const repoRoot = findRepoRoot(planDir);
+  const repoRoot = resolveActiveRepoDir(file);
   if (!repoRoot) return;
   const customDir = getCustomBlueprintDir(repoRoot);
   if (!repoHasBlueprints(repoRoot, customDir)) return;
@@ -398,8 +447,7 @@ function checkCriteriaStrength(list) {
 function repoRequiresCompliance() {
   if (requireCompliance) return true;
   if (!requireReview) return false;
-  const planDir = path.dirname(path.resolve(file));
-  const repoRoot = findRepoRoot(planDir) || process.cwd();
+  const repoRoot = resolveActiveRepoDir(file) || process.cwd();
   const agentsMd = path.join(repoRoot, "AGENTS.md");
   if (!fs.existsSync(agentsMd)) return false;
   return /^Compliance:\s*`?required`?\b/im.test(fs.readFileSync(agentsMd, "utf8"));
@@ -425,8 +473,7 @@ function checkComplianceVerdict() {
 function checkTestDiff() {
   const planFile = file.replace(/(\.criteria|\.txt)$/, "") + ".md";
   if (!fs.existsSync(planFile)) return true;
-  const planDir = path.dirname(path.resolve(planFile));
-  const repoRoot = findRepoRoot(planDir);
+  const repoRoot = resolveActiveRepoDir(planFile);
   if (!repoRoot || !getHeadSha(repoRoot)) return true;
   const testDiffScript = path.join(path.dirname(fileURLToPath(import.meta.url)), "test-diff.mjs");
   if (!fs.existsSync(testDiffScript)) return true;
