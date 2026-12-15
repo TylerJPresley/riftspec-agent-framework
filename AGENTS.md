@@ -11,6 +11,7 @@ Overview for people: [README.md](README.md).
 - Gate (lint + all unit tests): `node gate.mjs`
 - Test (all): `node --test tests/*.test.mjs`
 - Test (single): `node --test tests/<name>.test.mjs`
+- E2E suites (list / stage offline fixtures into `_internal/e2e/`): `node tests/e2e/setup.mjs --list` · `node tests/e2e/setup.mjs --offline`
 - Steering & skill lint: `node skills/riftspec-lifecycle/scripts/steering-lint.mjs --steering-dir templates --skills-dir skills`
 - Distribute (interactive checklist): `node scripts/distribute.mjs`
 - Distribute (non-interactive / saved targets): `node scripts/distribute.mjs --yes`
@@ -31,7 +32,7 @@ Node.js 20+ (Node.js 22+ recommended for embedded `riftspec-blueprints` scripts;
 - `skills/` — Self-contained Ring 2 & Ring 3 skills (`riftspec-blueprints`, `riftspec-lifecycle`, `riftspec-security-audit`, `riftspec-diagnosing-bugs`, `riftspec-optimization-loop`, `riftspec-teach`), each holding its own `SKILL.md`, `references/`, `assets/`, and runtime `scripts/`.
 - `hooks/` — Session hooks (`riftspec-handoff-start.json`).
 - `scripts/` — Repository maintainer tools (`distribute.mjs`, `sync-agents.mjs`, `sync-skill.mjs`, `version-check.mjs`).
-- `tests/` — Repository unit test suite (`*.test.mjs` — never distributed to target harnesses).
+- `tests/` — Repository unit test suite (`*.test.mjs`) and public contributor E2E suites (`tests/e2e/` — `setup.mjs`, rubrics, and sanitized interview fixtures; never distributed to target harnesses).
 
 ## Conventions
 

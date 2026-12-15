@@ -19,6 +19,20 @@ Rules and execution commands for AI agents live in [AGENTS.md](AGENTS.md). What 
 - Maintainer integration pushes run through `node skills/riftspec-lifecycle/scripts/push.mjs --integrate` from a clean tree.
 - Never force-push or delete remote branches; release tags are created by the repository owner.
 
+## Testing Before a PR
+
+1. **Deterministic gate (required for every PR):** Run `node gate.mjs` from the repository root (`steering-lint` + all `tests/*.test.mjs` inside an isolated `TMPDIR`).
+2. **Contributor E2E suites (run the suites matching your change):** Stage reproducible fixtures into gitignored `_internal/e2e/` with `node tests/e2e/setup.mjs --offline` (or `node tests/e2e/setup.mjs <suite>`), follow the suite's `rubric.md`, and paste its PR summary snippet into your pull request description. See [tests/e2e/README.md](tests/e2e/README.md).
+
+| Suite | Mode | Run When Changing | Rubric |
+|---|---|---|---|
+| `extract-rfp` | Online | `EXTRACT`, `AUTHOR`, `extract-inventory.mjs`, `extract-lint.mjs`, lazy playbooks | [tests/e2e/extract-rfp/rubric.md](tests/e2e/extract-rfp/rubric.md) |
+| `extract-security` | Offline | `extract-inventory.mjs`, `hook-helper.mjs`, `extract-guide.md`, Ring 1 security invariants | [tests/e2e/extract-security/rubric.md](tests/e2e/extract-security/rubric.md) |
+| `extract-lifecycle` | Offline | `EXTRACT`, triage linting, `AUTHOR`, `--impact`, or `PUBLISH` | [tests/e2e/extract-lifecycle/rubric.md](tests/e2e/extract-lifecycle/rubric.md) |
+| `delivery-5stage` | Offline | `verify-plan.mjs`, `test-diff.mjs`, `worktree.mjs`, `stage-1`–`stage-5` references, reviewer/implementer prompts | [tests/e2e/delivery-5stage/rubric.md](tests/e2e/delivery-5stage/rubric.md) |
+| `cross-harness` | Offline | `_internal/handoff.md` conventions, `verify-plan.mjs`, standalone `riftspec-blueprints` `SKILL.md` | [tests/e2e/cross-harness/rubric.md](tests/e2e/cross-harness/rubric.md) |
+| `interview-pacing` | Offline | Ring 1 communication/decision rules, `stage-1-discovery.md`, `discovery-round-template.md`, `riftspec-architect` | [tests/e2e/interview-pacing/rubric.md](tests/e2e/interview-pacing/rubric.md) |
+
 ## Verification Checklist
 
 Before opening a pull request or integrating to `main`:
