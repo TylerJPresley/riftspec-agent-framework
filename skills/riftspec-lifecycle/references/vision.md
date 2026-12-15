@@ -1,7 +1,7 @@
 # Vision: Riftspec Agent Framework
 
-Version: 0.6.0
-Embedded Riftspec Blueprints: 0.5.0
+Version: 0.7.0
+Embedded Riftspec Blueprints: 0.6.0
 
 Intent: provide one portable, harness-agnostic development and project-handling framework that governs every coding agent through progressive disclosure, disk artifacts, and mechanical verification.
 Applies: every harness, agent, skill, steering rule, and project workflow managed by Riftspec Agent Framework.
