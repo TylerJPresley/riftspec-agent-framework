@@ -70,7 +70,7 @@ Every project's specification lives in `docs/blueprints/` across three zoom laye
 - **Layer 2: Structure (`rsb-structure.md`)** — How the system divides into parts, seams between parts, and scenario paths that realize Vision IDs.
 - **Layer 3: Detail (`rsb-detail-<part>.md`)** — Rules, concepts/states, limits, and construction for a single part.
 
-Unknowns are explicitly marked `Not supplied:`—agents are forbidden from guessing them and instead interview the Owner in structured discovery rounds. Treat the blueprint as a **living steering wheel**, not a one-time upfront freeze: whenever requirements move, you edit the blueprint first and `riftspec-blueprints-lint.mjs --impact <id>` mechanically cascades only the affected downstream paths and rules. To bundle a multi-file stack into one blueprint document preserving IDs, run `riftspec-blueprints.mjs export`; to publish a blueprint (and any supporting references) as prose-first publication Markdown ready for Word or Google Docs, run the `PUBLISH` workflow (`riftspec-blueprints-publish-inventory.mjs` + `riftspec-blueprints-publish-lint.mjs`).
+Unknowns are explicitly marked `Not supplied:`—agents are forbidden from guessing them and instead interview the Owner in structured discovery rounds. Treat the blueprint as a **living steering wheel**, not a one-time upfront freeze: whenever requirements move, you edit the blueprint first and `riftspec-blueprints-lint.mjs --impact <id>` mechanically cascades only the affected downstream paths and rules. To reverse-engineer or synthesize existing docs, codebases, infrastructure/schemas, or conversations into a cited, Owner-triaged Intent Extraction Brief before authoring, run the `EXTRACT` workflow (`riftspec-blueprints-extract-inventory.mjs` + `riftspec-blueprints-extract-lint.mjs`). To bundle a multi-file stack into one blueprint document preserving IDs, run `riftspec-blueprints.mjs export`; to publish a blueprint (and any supporting references) as prose-first publication Markdown ready for Word or Google Docs, run the `PUBLISH` workflow (`riftspec-blueprints-publish-inventory.mjs` + `riftspec-blueprints-publish-lint.mjs`).
 
 ### 3. The Single Evidence-Gated Development Loop
 
@@ -103,7 +103,7 @@ One global specialist roster ([`agents/`](agents/)) governs every project with s
 | Role / Specialist | Responsibility | Allowed Writes | Hard Denies |
 |-------------------|----------------|----------------|-------------|
 | **Main Agent (`riftspec-director` persona)** | Team lead & router (enhanced via `templates/AGENTS.md`) | `_internal/handoff.md`, `backlog.md`, `decisions.md`, `lessons.md`, `plans/archive/**` | Dispatches specialists for Planned Work, Blueprints, Audits & Reviews |
-| [`riftspec-architect`](agents/prompts/riftspec-architect.md) | Blueprint architect | `**/rsb-*.md`, `**/*blueprint*.md`, `**/questions.md` | Never guesses `Not supplied:`, no code/tests/plans |
+| [`riftspec-architect`](agents/prompts/riftspec-architect.md) | Blueprint architect | `**/rsb-*.md`, `**/*blueprint*.md`, `**/questions.md`, `_internal/research/findings/intent-brief-*.md` | Never guesses `Not supplied:`, no web access, no code/tests/plans |
 | [`riftspec-planner`](agents/prompts/riftspec-planner.md) | Systems designer | `_internal/plans/<slug>.md`, `<slug>.criteria`, `proposals/**` | No shell execution, no code/test/doc edits |
 | [`riftspec-implementer`](agents/prompts/riftspec-implementer.md) | Test-first builder | Source code, tests, `gate.mjs`, commits on `feature/<slug>` | Blueprints, `AGENTS.md`, `README.md`, `*.{review,security,compliance}.md` |
 | [`riftspec-reviewer`](agents/prompts/riftspec-reviewer.md) | Independent verifier | `_internal/plans/<slug>.review.md`, `_internal/scratch/**` | Read-only on source, tests, blueprints, plans, docs |
@@ -289,7 +289,7 @@ Then run `node scripts/distribute.mjs --yes && node scripts/distribute.mjs --che
 
 To avoid skill-routing degradation ([Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)), global skills are consolidated into 6 distinct entry points:
 
-1. **[`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md)** — Author, lint, export, publish, and build from 3-layer Riftspec Blueprints (`Vision`, `Structure`, `Detail`).
+1. **[`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md)** — Extract intent from existing artifacts, author, lint, export, publish, and build from 3-layer Riftspec Blueprints (`Vision`, `Structure`, `Detail`).
 2. **[`riftspec-lifecycle`](skills/riftspec-lifecycle/SKILL.md)** — Master router for project file bootstrap, triage, discovery, feature planning, test-first builds, independent review, and session handoffs.
 3. **[`riftspec-security-audit`](skills/riftspec-security-audit/SKILL.md)** — Deterministic dependency, license, secret, and security review workflow (`skills/riftspec-security-audit/scripts/audit.mjs` + `skills/riftspec-security-audit/references/security-and-audit.md`).
 4. **[`riftspec-diagnosing-bugs`](skills/riftspec-diagnosing-bugs/SKILL.md)** — Fast-feedback reproduction, root-cause hypothesis testing, and regression test verification.

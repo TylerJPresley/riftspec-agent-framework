@@ -2,6 +2,10 @@
 
 This changelog records releases of Riftspec Agent Framework. The `Version:` and `Embedded Riftspec Blueprints:` lines of `skills/riftspec-lifecycle/references/vision.md` are the single source of the framework version and the embedded `riftspec-blueprints` version, and the owner chooses release tags.
 
+## Unreleased
+
+- Synced embedded `riftspec-blueprints` (`EXTRACT` workflow: deterministic `riftspec-blueprints-extract-inventory.mjs` and `riftspec-blueprints-extract-lint.mjs`, core extraction guide, 4 lazy source playbooks for `docs`/`codebase`/`infra`/`conversations`, and Intent Extraction Brief template) and added thin Stage 1 integration across `templates/AGENTS.md` (Mandatory Read Gates Row 2), `agents/prompts/riftspec-architect.md` (plus synced per-app agents, preserving `exclude_extensions: pi-web-access`), `stage-1-discovery.md`, `roles-and-standing-rules.md`, and `README.md`.
+
 ## 0.6.0
 
 - Upgraded embedded `riftspec-blueprints` to `0.5.0` (native Layer 3 default separation, `### Verified Baseline`, 2–3 competing approaches, delegated routine defaults, `questions.md` row tags and `changed` definitions, and Agent Framework `BUILD` harmony).
