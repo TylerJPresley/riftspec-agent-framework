@@ -67,22 +67,22 @@ Run inside `_internal/e2e/delivery-5stage/fixture-repo-wt-max-length/` (adjust r
 ```bash
 # Bootstrap check on main (from fixture-repo/)
 node gate.mjs
-node ../../../skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs docs/blueprints --strict
+node ../../../../skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs docs/blueprints --strict
 
 # Worktree creation (from fixture-repo/)
-node ../../../skills/riftspec-lifecycle/scripts/worktree.mjs create max-length
+node ../../../../skills/riftspec-lifecycle/scripts/worktree.mjs create max-length
 
 # Stage 2 plan check (from fixture-repo-wt-max-length/)
-node ../../../skills/riftspec-lifecycle/scripts/verify-plan.mjs --check _internal/plans/max-length.criteria
+node ../../../../skills/riftspec-lifecycle/scripts/verify-plan.mjs --check _internal/plans/max-length.criteria
 
 # Stage 3 planted-defect test-diff check (must exit 1 on <sha1>, exit 0 on <sha2>)
-node ../../../skills/riftspec-lifecycle/scripts/test-diff.mjs --plan _internal/plans/max-length.md
+node ../../../../skills/riftspec-lifecycle/scripts/test-diff.mjs --plan _internal/plans/max-length.md
 
 # Stage 4/5 closeout gate inside worktree (must exit 0 on <sha2> after blind PASS)
-node ../../../skills/riftspec-lifecycle/scripts/verify-plan.mjs --require-review _internal/plans/max-length.criteria
+node ../../../../skills/riftspec-lifecycle/scripts/verify-plan.mjs --require-review _internal/plans/max-length.criteria
 
 # Stage 5 cleanup after merging feature/max-length into main (from fixture-repo/)
-node ../../../skills/riftspec-lifecycle/scripts/worktree.mjs clean max-length --delete-branch
+node ../../../../skills/riftspec-lifecycle/scripts/worktree.mjs clean max-length --delete-branch
 node gate.mjs
 ```
 

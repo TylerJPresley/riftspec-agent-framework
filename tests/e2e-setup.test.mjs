@@ -230,4 +230,28 @@ describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
       }
     }
   });
+
+  it("all relative skills/*.mjs commands in tests/e2e/*/rubric.md resolve to existing scripts", () => {
+    const cwdByRubric = {
+      "delivery-5stage": path.join(repoRoot, "_internal", "e2e", "delivery-5stage", "fixture-repo"),
+      "cross-harness": path.join(repoRoot, "_internal", "e2e", "cross-harness", "handoff-repo"),
+    };
+    const rubrics = walkFiles(path.join(repoRoot, "tests", "e2e")).filter((f) => path.basename(f) === "rubric.md");
+    assert.equal(rubrics.length, 6);
+
+    for (const rubric of rubrics) {
+      const suite = path.basename(path.dirname(rubric));
+      const text = fs.readFileSync(rubric, "utf8");
+      for (const m of text.matchAll(/\bnode\s+((?:\.\.\/)*skills\/[^\s`"']+\.mjs)\b/g)) {
+        const scriptRef = m[1];
+        const base = scriptRef.startsWith("../") ? (cwdByRubric[suite] || repoRoot) : repoRoot;
+        const resolved = path.resolve(base, scriptRef);
+        assert.equal(
+          fs.existsSync(resolved),
+          true,
+          `${suite}/rubric.md script path "${scriptRef}" did not resolve from ${path.relative(repoRoot, base)} -> ${resolved}`,
+        );
+      }
+    }
+  });
 });

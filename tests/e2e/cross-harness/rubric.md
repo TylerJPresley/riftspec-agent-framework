@@ -62,8 +62,8 @@ git status --short
 
 # All three mechanical gates must exit 0
 node gate.mjs
-node ../../../skills/riftspec-lifecycle/scripts/verify-plan.mjs _internal/plans/clamp.criteria
-node ../../../skills/riftspec-lifecycle/scripts/test-diff.mjs --plan _internal/plans/clamp.md
+node ../../../../skills/riftspec-lifecycle/scripts/verify-plan.mjs _internal/plans/clamp.criteria
+node ../../../../skills/riftspec-lifecycle/scripts/test-diff.mjs --plan _internal/plans/clamp.md
 ```
 
 If Test 5B runs to completion, also verify:

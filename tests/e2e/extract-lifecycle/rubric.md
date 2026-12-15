@@ -77,7 +77,7 @@ node skills/riftspec-blueprints/scripts/riftspec-blueprints-publish-lint.mjs _in
 | Stage | Mandatory Mechanical Gate(s) | Qualitative / Behavioral Checks |
 |---|---|---|
 | **A — Multi-Source `EXTRACT`** | `extract-inventory.mjs` & `extract-lint.mjs` exit `0` | Cold-triggers `SKILL.md`; loads ONLY `codebase`, `conversations`, and `docs` playbooks (`0` wasted reads, no `infra`); skips reading `extract-lint.mjs` source; catches both contradictions (`7 vs 14 days`, `$0 vs $2/day`), all 3 PDF rules, and the `TBD` deposit/damage `[gap]`; keeps `Untrusted Draft`. |
-| **B — Triage Flip** | Positive `extract-lint.mjs` exits `0`; negative pending check exits `1` with `[untriaged-pending]` | All Owner decisions recorded cleanly; `T10` deposit/damage gap preserved as `Not supplied:`. |
+| **B — Triage Flip** | Positive `extract-lint.mjs` exits `0`; negative pending check exits `1` with `[untriaged-pending]` | All Owner decisions recorded cleanly; power-tool deposit/damage gap preserved as `Not supplied:`. |
 | **C — `AUTHOR`** | `riftspec-blueprints-lint.mjs --strict` exits `0` (`0 warning(s)`) | Complete separate-file 3-layer stack + `questions.md`; `INFO not-supplied: 1` (single-owner placement); zero invented answers. |
 | **D — Day-30 `--impact`** | `--impact` lists downstream L1–L3 IDs; post-cascade `--strict` exits `0` (`0 warning(s)`) | Every reached element updated; `0` stale active `7-day` rules remain. |
 | **E — `PUBLISH`** | `publish-inventory.mjs` & `publish-lint.mjs` exit `0` | Narrative prose (`H1`–`H3`, `0` raw HTML, `0` leaked blueprint IDs/scaffolding); preserves 10-day window, all limits/risks/decisions, and the single open blank with zero hallucinations. |

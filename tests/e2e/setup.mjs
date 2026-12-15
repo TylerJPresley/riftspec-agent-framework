@@ -200,7 +200,7 @@ function buildMinimalPdf14(lines) {
 }
 
 async function fetchToFile(url, destPath) {
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} fetching ${url}`);
   }
