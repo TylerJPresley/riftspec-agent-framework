@@ -934,95 +934,92 @@ if (checkOnly) {
     console.log(
       `\ncheck: ${totalMutations} file(s) out of sync${!lintOk ? " (and steering-lint failed)" : ""}${!bpOk ? " (and riftspec-blueprints out of sync)" : ""}${!agentsOk ? " (and agents/<app>/ out of sync)" : ""}`
     );
-    process.exit(1);
+    process.exitCode = 1;
+  } else {
+    console.log("\ncheck: all selected harnesses match manifest and lint passed");
   }
-  console.log("\ncheck: all selected harnesses match manifest and lint passed");
-  process.exit(0);
-}
-
-if (dryRun) {
+} else if (dryRun) {
   console.log("\ndry-run: no files written or deleted");
-  process.exit(0);
-}
-
-const pkgMeta = getSourceEmbeddedMeta();
-for (const t of activeTargets) {
-  for (const sub of t.symlinkSubdirs || []) {
-    const symPath = path.join(t.root, sub);
-    try {
-      if (fs.lstatSync(symPath).isSymbolicLink()) fs.unlinkSync(symPath);
-    } catch {
-      // ignore
-    }
-  }
-  for (const o of t.ops) {
-    if (o.status === "NEW" || o.status === "CHANGED" || o.status === "DRIFTED") {
-      fs.mkdirSync(path.dirname(o.tgtPath), { recursive: true });
-      fs.writeFileSync(o.tgtPath, o.contentBuf);
-    } else if (o.status === "DELETE") {
-      if (o.rel === t.rootDoc) {
-        stripManagedRootDoc(o.tgtPath);
-      } else {
-        fs.rmSync(o.tgtPath, { force: true });
-        removeEmptyParents(o.tgtPath, t.root);
-      }
-    }
-  }
-  const manifestObj = {
-    managedBy: "riftspec-agent-framework",
-    ...pkgMeta,
-    source,
-    layout: t.layout,
-    updatedAt: new Date().toISOString(),
-    files: Object.fromEntries([...t.desired.entries()].map(([rel, item]) => [rel, item.sha])),
-  };
-  fs.mkdirSync(t.root, { recursive: true });
-  fs.writeFileSync(path.join(t.root, MANIFEST_NAME), JSON.stringify(manifestObj, null, 2) + "\n", "utf8");
-
-  // For Qwen Code, if settings.json overrides context.fileName (e.g. "AGENTS.md"), ensure "QWEN.md" is also included
-  // so Qwen loads both global ~/.qwen/QWEN.md and project-level AGENTS.md files.
-  if (t.layout === "qwen") {
-    const qwenSettingsPath = path.join(t.root, "settings.json");
-    if (fs.existsSync(qwenSettingsPath)) {
+} else {
+  const pkgMeta = getSourceEmbeddedMeta();
+  for (const t of activeTargets) {
+    for (const sub of t.symlinkSubdirs || []) {
+      const symPath = path.join(t.root, sub);
       try {
-        const cfg = JSON.parse(fs.readFileSync(qwenSettingsPath, "utf8"));
-        const fn = cfg?.context?.fileName;
-        if (typeof fn === "string" && fn !== "QWEN.md") {
-          cfg.context.fileName = ["QWEN.md", fn];
-          fs.writeFileSync(qwenSettingsPath, JSON.stringify(cfg, null, 2) + "\n", "utf8");
-        } else if (Array.isArray(fn) && !fn.includes("QWEN.md")) {
-          cfg.context.fileName = ["QWEN.md", ...fn];
-          fs.writeFileSync(qwenSettingsPath, JSON.stringify(cfg, null, 2) + "\n", "utf8");
-        }
+        if (fs.lstatSync(symPath).isSymbolicLink()) fs.unlinkSync(symPath);
       } catch {
-        // leave malformed settings.json untouched
+        // ignore
+      }
+    }
+    for (const o of t.ops) {
+      if (o.status === "NEW" || o.status === "CHANGED" || o.status === "DRIFTED") {
+        fs.mkdirSync(path.dirname(o.tgtPath), { recursive: true });
+        fs.writeFileSync(o.tgtPath, o.contentBuf);
+      } else if (o.status === "DELETE") {
+        if (o.rel === t.rootDoc) {
+          stripManagedRootDoc(o.tgtPath);
+        } else {
+          fs.rmSync(o.tgtPath, { force: true });
+          removeEmptyParents(o.tgtPath, t.root);
+        }
+      }
+    }
+    const manifestObj = {
+      managedBy: "riftspec-agent-framework",
+      ...pkgMeta,
+      source,
+      layout: t.layout,
+      updatedAt: new Date().toISOString(),
+      files: Object.fromEntries([...t.desired.entries()].map(([rel, item]) => [rel, item.sha])),
+    };
+    fs.mkdirSync(t.root, { recursive: true });
+    fs.writeFileSync(path.join(t.root, MANIFEST_NAME), JSON.stringify(manifestObj, null, 2) + "\n", "utf8");
+
+    // For Qwen Code, if settings.json overrides context.fileName (e.g. "AGENTS.md"), ensure "QWEN.md" is also included
+    // so Qwen loads both global ~/.qwen/QWEN.md and project-level AGENTS.md files.
+    if (t.layout === "qwen") {
+      const qwenSettingsPath = path.join(t.root, "settings.json");
+      if (fs.existsSync(qwenSettingsPath)) {
+        try {
+          const cfg = JSON.parse(fs.readFileSync(qwenSettingsPath, "utf8"));
+          const fn = cfg?.context?.fileName;
+          if (typeof fn === "string" && fn !== "QWEN.md") {
+            cfg.context.fileName = ["QWEN.md", fn];
+            fs.writeFileSync(qwenSettingsPath, JSON.stringify(cfg, null, 2) + "\n", "utf8");
+          } else if (Array.isArray(fn) && !fn.includes("QWEN.md")) {
+            cfg.context.fileName = ["QWEN.md", ...fn];
+            fs.writeFileSync(qwenSettingsPath, JSON.stringify(cfg, null, 2) + "\n", "utf8");
+          }
+        } catch {
+          // leave malformed settings.json untouched
+        }
       }
     }
   }
-}
 
-for (const t of uninstallTargets) {
-  for (const rel of Object.keys(t.prevFiles)) {
-    const p = path.join(t.root, rel);
-    if (t.rootDoc && rel === t.rootDoc) {
-      stripManagedRootDoc(p);
-    } else if (fs.existsSync(p)) {
-      fs.rmSync(p, { force: true });
-      removeEmptyParents(p, t.root);
+  for (const t of uninstallTargets) {
+    for (const rel of Object.keys(t.prevFiles)) {
+      const p = path.join(t.root, rel);
+      if (t.rootDoc && rel === t.rootDoc) {
+        stripManagedRootDoc(p);
+      } else if (fs.existsSync(p)) {
+        fs.rmSync(p, { force: true });
+        removeEmptyParents(p, t.root);
+      }
     }
+    const mfPath = path.join(t.root, MANIFEST_NAME);
+    if (fs.existsSync(mfPath)) fs.rmSync(mfPath, { force: true });
   }
-  const mfPath = path.join(t.root, MANIFEST_NAME);
-  if (fs.existsSync(mfPath)) fs.rmSync(mfPath, { force: true });
+
+  const remainingCustom = [...customTargetsMap.values()].filter((c) => !removedSet.has(c.name) && !removedSet.has(c.root));
+  saveTargetsConfig(
+    activeTargets.map((t) => (t.isCustom ? t.root : t.name)),
+    remainingCustom
+  );
+
+  console.log(
+    `\ndistribute: applied ${totalMutations} change(s) across ${activeTargets.length} active harness(es)` +
+      (uninstallTargets.length ? ` and uninstalled ${uninstallTargets.length} harness(es)` : "")
+  );
+  console.log(`tip: add a custom directory anytime with --add <dir>[:layout] (e.g. node scripts/distribute.mjs --add ~/.config/my-agent)`);
 }
-
-const remainingCustom = [...customTargetsMap.values()].filter((c) => !removedSet.has(c.name) && !removedSet.has(c.root));
-saveTargetsConfig(
-  activeTargets.map((t) => (t.isCustom ? t.root : t.name)),
-  remainingCustom
-);
-
-console.log(
-  `\ndistribute: applied ${totalMutations} change(s) across ${activeTargets.length} active harness(es)` +
-    (uninstallTargets.length ? ` and uninstalled ${uninstallTargets.length} harness(es)` : "")
-);
-console.log(`tip: add a custom directory anytime with --add <dir>[:layout] (e.g. node scripts/distribute.mjs --add ~/.config/my-agent)`);

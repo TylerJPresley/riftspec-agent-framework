@@ -284,7 +284,15 @@ test("--dry-run exits 0 and writes zero files to disk", (t) => {
 
   const r = runDist(home, ["--dry-run", "--targets", "kiro,codex,opencode"]);
   assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /\[kiro\]/);
+  assert.match(r.stdout, /\[codex\]/);
+  assert.match(r.stdout, /\[opencode\]/);
   assert.match(r.stdout, /dry-run: no files written or deleted/);
+
+  const chk = runDist(home, ["--check", "--targets", "kiro,codex,opencode"]);
+  assert.equal(chk.status, 1, chk.stdout + chk.stderr);
+  assert.match(chk.stdout, /\[opencode\]/);
+  assert.match(chk.stdout, /check: \d+ file\(s\) out of sync/);
 
   assert.deepEqual(fs.readdirSync(path.join(home, ".kiro")), []);
   assert.deepEqual(fs.readdirSync(path.join(home, ".codex")), []);
