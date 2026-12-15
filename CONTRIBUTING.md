@@ -21,8 +21,11 @@ Rules and execution commands for AI agents live in [AGENTS.md](AGENTS.md). What 
 
 ## Testing Before a PR
 
-1. **Deterministic gate (required for every PR):** Run `node gate.mjs` from the repository root (`steering-lint` + all `tests/*.test.mjs` inside an isolated `TMPDIR`).
-2. **Contributor E2E suites (run the suites matching your change):** Stage reproducible fixtures into gitignored `_internal/e2e/` with `node tests/e2e/setup.mjs --offline` (or `node tests/e2e/setup.mjs <suite>`), follow the suite's `rubric.md`, and paste its PR summary snippet into your pull request description. See [tests/e2e/README.md](tests/e2e/README.md).
+1. **Deterministic gate (required for every PR — free, offline, `0` LLM tokens):** Run `node gate.mjs` from the repository root (`steering-lint` + all `tests/*.test.mjs` inside an isolated `TMPDIR`). It never calls an LLM or hits the network.
+2. **Contributor E2E suites (recommended when changing prompts, skills, stages, or scripts — requires your own model/tokens):**
+   - Staging fixtures with `node tests/e2e/setup.mjs` is local and free (`0` tokens), writing into gitignored `_internal/e2e/`.
+   - **Running a staged suite requires a live coding harness/model (`claude`, `kiro`, `codex`, `pi`, `qwen`, `gemini`, etc.) and consumes your own API tokens (or local GPU time).** These suites never run automatically in `node gate.mjs` or CI.
+   - Run only the suite(s) matching your change by following each suite's `rubric.md`, then paste its PR summary snippet into your pull request description. Full walkthrough: [tests/e2e/README.md](tests/e2e/README.md).
 
 | Suite | Mode | Run When Changing | Rubric |
 |---|---|---|---|

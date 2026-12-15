@@ -42,7 +42,7 @@ Whether you are running a local model on your own hardware or switching between 
 **You cannot prompt-engineer your way out of statelessness, self-grading bias, and attention dilution. Riftspec pairs frontier-grade foundational harness guidance with artifact and constraint engineering:**
 
 1. **Bring frontier-grade foundational discipline to every harness:** Provide turn classification, parallel tool batching, zero-fluff human-readable replies (`Done D1 / Checked C1 / Not done N1`), and native per-app subagent tool schemas (`agents/{kiro,pi,claude,qwen,opencode}`) so local and cloud models alike stay sharp and concise.
-2. **Keep always-on context compact (~3.4k tokens, < 3.5k budget)** and gate deep methodology behind **Mandatory Read Gates** into focused per-stage files (`stage-1-discovery.md`..`stage-5-closeout.md`) that load only when entering a workflow stage.
+2. **Keep always-on context compact (~3.4k tokens, < 5k cap)** and gate deep methodology behind **Mandatory Read Gates** into focused per-stage files (`stage-1-discovery.md`..`stage-5-closeout.md`) that load only when entering a workflow stage.
 3. **Pin intent in a living 3-layer blueprint** ([Riftspec Blueprints](https://riftspec.com/blueprints/)) before writing code—agents never guess an unstated requirement (`Not supplied:`), and a deterministic impact linter traces every spec change down to the exact rules it reopens.
 4. **Enforce independent fresh-context judging:** Separate the blueprint architect (`riftspec-architect`), the planner (`riftspec-planner`), the builder (`riftspec-implementer`), and the verifier (`riftspec-reviewer`, `riftspec-security-reviewer`, and optional `riftspec-compliance-reviewer`) into isolated specialist subagents with hard write boundaries, presume-wrong test auditing, and dead-switch grepping.
 5. **Move state out of chat and onto disk (`_internal/`)** while shifting every countable, repeatable check out of model tokens and into zero-dependency Node.js (`.mjs`) verification scripts (`verify-plan.mjs`, `test-diff.mjs`, `audit.mjs`, `gate.mjs`).
@@ -104,7 +104,7 @@ One global specialist roster ([`agents/`](agents/)) governs every project with s
 |-------------------|----------------|----------------|-------------|
 | **Main Agent (`riftspec-director` persona)** | Team lead & router (enhanced via `templates/AGENTS.md`) | `_internal/handoff.md`, `backlog.md`, `decisions.md`, `lessons.md`, `plans/archive/**` | Dispatches specialists for Planned Work, Blueprints, Audits & Reviews |
 | [`riftspec-architect`](agents/prompts/riftspec-architect.md) | Blueprint architect | `**/rsb-*.md`, `**/*blueprint*.md`, `**/questions.md`, `_internal/research/findings/intent-brief-*.md` | Never guesses `Not supplied:`, no web access, no code/tests/plans |
-| [`riftspec-planner`](agents/prompts/riftspec-planner.md) | Systems designer | `_internal/plans/<slug>.md`, `<slug>.criteria`, `proposals/**` | No shell execution, no code/test/doc edits |
+| [`riftspec-planner`](agents/prompts/riftspec-planner.md) | Systems designer | `_internal/plans/<slug>.md`, `<slug>.criteria`, `_internal/proposals/**` | No shell execution, no code/test/doc edits |
 | [`riftspec-implementer`](agents/prompts/riftspec-implementer.md) | Test-first builder | Source code, tests, `gate.mjs`, commits on `feature/<slug>` | Blueprints, `AGENTS.md`, `README.md`, `*.{review,security,compliance}.md` |
 | [`riftspec-reviewer`](agents/prompts/riftspec-reviewer.md) | Independent verifier | `_internal/plans/<slug>.review.md`, `_internal/scratch/**` | Read-only on source, tests, blueprints, plans, docs |
 | [`riftspec-security-reviewer`](agents/prompts/riftspec-security-reviewer.md) | Supply-chain & security auditor | `_internal/plans/<slug>.security.md`, `_internal/scratch/audit/**` | Read-only on project files; judges `audit.mjs` hits |
@@ -296,12 +296,19 @@ To avoid skill-routing degradation ([Assertion A5](skills/riftspec-lifecycle/ref
 5. **[`riftspec-optimization-loop`](skills/riftspec-optimization-loop/SKILL.md)** — Measure-change-verify loop for moving a single metric toward a target at minimum cost.
 6. **[`riftspec-teach`](skills/riftspec-teach/SKILL.md)** — Long-term retention teaching workspace driven by primary sources and spaced retrieval practice.
 
-## Quality Gate
+## Quality Gate & Testing
 
-Run the repository quality gate (steering/skill linter + deterministic script unit tests in `tests/`) from the repo root:
+1. **Deterministic gate (mandatory on every commit — free, offline, `0` LLM tokens):** Runs `steering-lint` and all deterministic unit/integration tests in `tests/*.test.mjs`:
 
 ```bash
 node gate.mjs
+```
+
+2. **On-demand contributor E2E suites (`tests/e2e/` — requires your own coding harness/model and consumes API tokens or local GPU time):** Never run automatically by `node gate.mjs` or CI. Stage fixtures for free (`0` tokens) into gitignored `_internal/e2e/` and follow the matching suite's `rubric.md` when changing prompts, skills, stages, or scripts (see [tests/e2e/README.md](tests/e2e/README.md) and [CONTRIBUTING.md#testing-before-a-pr](CONTRIBUTING.md#testing-before-a-pr)):
+
+```bash
+node tests/e2e/setup.mjs --list
+node tests/e2e/setup.mjs --offline
 ```
 
 ## Contributing

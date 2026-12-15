@@ -2,9 +2,21 @@
 
 Repeatable, on-demand end-to-end LLM and integration test suites for verifying changes to Riftspec Ring 1 steering (`templates/AGENTS.md`), specialist prompts (`agents/prompts/`), lifecycle scripts (`skills/riftspec-lifecycle/`), security scripts (`skills/riftspec-security-audit/`), and embedded blueprints (`skills/riftspec-blueprints/`).
 
-Unit tests run fast and deterministically via `node gate.mjs`. The E2E suites here stage isolated fixtures into gitignored `_internal/e2e/` so contributors can exercise real agent harnesses (`kiro`, `pi`, `claude`, `qwen`, `gemini`, `codex`, `opencode`, `hermes`) without polluting tracked repository files or committing third-party repos, binary PDFs, or synthetic bait secrets.
+Unit tests run fast, offline, and free via `node gate.mjs` (zero LLM calls, zero model tokens). The E2E suites here stage isolated fixtures into gitignored `_internal/e2e/` so contributors can test real agent behavior across harnesses (`kiro`, `pi`, `claude`, `qwen`, `gemini`, `codex`, `opencode`, `hermes`) without polluting tracked repository files or committing third-party repos, binary PDFs, or synthetic bait secrets.
 
-## Quick Start
+> [!IMPORTANT]
+> **Cost & Model Requirement:**
+> - `node gate.mjs` and `node tests/e2e/setup.mjs` are **100% local, free, and consume 0 LLM tokens**.
+> - **Executing a staged E2E suite requires your own coding harness/model and consumes your API tokens (or local GPU time).** Multi-stage suites (`extract-rfp`, `extract-lifecycle`, `delivery-5stage`) run multiple agent turns plus a blind reviewer pass.
+> - Because of token cost and non-determinism, **`tests/e2e/` never runs automatically in `node gate.mjs` or CI**—run only the suite(s) matching what your PR changes.
+
+## How to Run a Suite (3 Steps)
+
+1. **Stage fresh fixtures (`0` tokens):** Run `node tests/e2e/setup.mjs <suite>` (or `--offline` for all 5 offline suites). Fixtures land in gitignored `_internal/e2e/<suite>/`.
+2. **Execute the rubric in your coding harness (uses model tokens / local GPU):** Open `tests/e2e/<suite>/rubric.md`, launch your coding harness (`claude`, `kiro`, `codex`, `pi`, `qwen`, `gemini`, etc.), and run the copy-paste prompt(s) inside `_internal/e2e/<suite>/`.
+3. **Verify & report (`0` tokens):** Run the rubric's mechanical verification commands (`extract-lint.mjs`, `riftspec-blueprints-lint.mjs --strict`, `verify-plan.mjs`, `node gate.mjs`, etc.), grade against the rubric's cutoffs, and paste the short PR summary snippet into your pull request description.
+
+## Staging CLI Reference
 
 ```bash
 # List all 6 suites with offline/online status
