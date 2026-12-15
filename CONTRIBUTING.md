@@ -26,5 +26,5 @@ Before opening a pull request or integrating to `main`:
 - [ ] `node gate.mjs` passes with zero warnings or leftover temporary files.
 - [ ] `node scripts/distribute.mjs --dry-run` (and `node scripts/distribute.mjs --check` when deployed) succeeds cleanly.
 - [ ] Every changed or added script behavior has a matching test in `tests/*.test.mjs`.
-- [ ] Always-on steering stays within the `~5k` Ring 1 token budget (check the reported token count from `node skills/riftspec-lifecycle/scripts/steering-lint.mjs --steering-dir templates --skills-dir skills`).
+- [ ] Always-on steering stays within the `5,000`-token Ring 1 budget (mechanically enforced by `node skills/riftspec-lifecycle/scripts/steering-lint.mjs --steering-dir templates --skills-dir skills`, currently `~3.4k` tokens).
 - [ ] No secrets, personal paths, or machine-local state are included in the diff.

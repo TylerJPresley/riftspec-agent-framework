@@ -141,7 +141,7 @@ Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or
 | **Custom (`--add`)** | `<dir>[:<layout>]` | Inferred or specified layout (`pi`, `claude`, `qwen`, `kiro`, `gemini`, `codex`, `hermes`, `opencode`, `agents`, `agents-global`) | Per layout | Per layout | Per layout |
 
 - **Harness capability tiers:**
-  - **Full native subagents:** `kiro` (plus native `agentSpawn` hook), `pi`, `claude`, `qwen`, and `opencode` deploy compiled `riftspec-*` specialist profiles alongside root rules and skills.
+  - **Full native subagents:** `kiro` (plus native `SessionStart` and `PreToolUse` hooks), `pi`, `claude`, `qwen`, and `opencode` deploy compiled `riftspec-*` specialist profiles alongside root rules and skills.
   - **Root rules + skills mode:** `hermes`, `gemini`, and `codex` deploy the fenced Ring 1 block plus all 6 self-contained skills. Within this tier, `hermes` provides generic delegation (`delegate_task`) and still runs fresh-context review by passing the Mandatory Read Gate path in the brief; single-agent harnesses with no subagent tool (`codex`, `gemini` CLI) run the deterministic Stage 4 scripts and report `UNVERIFIED: no subagent tool for fresh-context review` instead of pretending a blind review happened.
 - **Non-destructive root file registration:** For tools that use a single root instruction file (`AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md`, `SOUL.md`), `distribute.mjs` appends and updates a fenced `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` block at the bottom of the file, preserving any custom rules or identity text above it. Unchecking the tool cleanly removes only that block.
 
