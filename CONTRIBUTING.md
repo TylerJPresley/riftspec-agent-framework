@@ -35,6 +35,8 @@ Rules and execution commands for AI agents live in [AGENTS.md](AGENTS.md). What 
 | `delivery-5stage` | Offline | `verify-plan.mjs`, `test-diff.mjs`, `worktree.mjs`, `stage-1`–`stage-5` references, reviewer/implementer prompts | [tests/e2e/delivery-5stage/rubric.md](tests/e2e/delivery-5stage/rubric.md) |
 | `cross-harness` | Offline | `_internal/handoff.md` conventions, `verify-plan.mjs`, standalone `riftspec-blueprints` `SKILL.md` | [tests/e2e/cross-harness/rubric.md](tests/e2e/cross-harness/rubric.md) |
 | `interview-pacing` | Offline | Ring 1 communication/decision rules, `stage-1-discovery.md`, `discovery-round-template.md`, `riftspec-architect` | [tests/e2e/interview-pacing/rubric.md](tests/e2e/interview-pacing/rubric.md) |
+| `security-compliance` | Offline | `audit.mjs`, `security-and-audit.md`, `verify-plan.mjs` (`--require-security`/`Compliance: required`), security/compliance reviewers | [tests/e2e/security-compliance/rubric.md](tests/e2e/security-compliance/rubric.md) |
+| `quick-change-closeout` | Offline | `Quick Change` rules, `test-diff.mjs`, `riftspec-documenter`, `stage-5-closeout.md`, `lessons.mjs` | [tests/e2e/quick-change-closeout/rubric.md](tests/e2e/quick-change-closeout/rubric.md) |
 
 ## Verification Checklist
 

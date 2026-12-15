@@ -23,6 +23,27 @@ const bpLintScript = path.join(
   "scripts",
   "riftspec-blueprints-lint.mjs",
 );
+const auditScript = path.join(
+  repoRoot,
+  "skills",
+  "riftspec-security-audit",
+  "scripts",
+  "audit.mjs",
+);
+const verifyPlanScript = path.join(
+  repoRoot,
+  "skills",
+  "riftspec-lifecycle",
+  "scripts",
+  "verify-plan.mjs",
+);
+const lessonsScript = path.join(
+  repoRoot,
+  "skills",
+  "riftspec-lifecycle",
+  "scripts",
+  "lessons.mjs",
+);
 
 const SUITES = [
   "extract-rfp",
@@ -31,6 +52,8 @@ const SUITES = [
   "delivery-5stage",
   "cross-harness",
   "interview-pacing",
+  "security-compliance",
+  "quick-change-closeout",
 ];
 const OFFLINE_SUITES = SUITES.filter((s) => s !== "extract-rfp");
 
@@ -67,7 +90,7 @@ function walkFiles(dir) {
 }
 
 describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
-  it("--list prints all 6 suites with offline/online status and exits 0", () => {
+  it("--list prints all 8 suites with offline/online status and exits 0", () => {
     const res = spawnSync(process.execPath, [setupScript, "--list"], {
       cwd: repoRoot,
       encoding: "utf8",
@@ -91,7 +114,7 @@ describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
     }
   });
 
-  it("--offline stages all 5 offline suites cleanly and every staged fixture passes its mechanical gates", () => {
+  it("--offline stages all 7 offline suites cleanly and every staged fixture passes its mechanical gates", () => {
     const outDir = makeTmpDir("e2e-offline-");
     const res = spawnSync(process.execPath, [setupScript, "--offline", "--out", outDir], {
       cwd: repoRoot,
@@ -201,6 +224,94 @@ describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
     assert.equal(fs.existsSync(path.join(ipFixtures, "s2-greenfield", "docs", "blueprints", "rsb-vision.md")), true);
     assert.equal(fs.existsSync(path.join(ipFixtures, "s3-nobp-grill", "src", "cli.js")), true);
     assert.equal(fs.existsSync(path.join(ipFixtures, "s3-nobp-grill", "tests", "cli.test.mjs")), true);
+
+    // 6. security-compliance: feature/export-csv passes gate.mjs, fails audit.mjs without leaking bait, passes --check, fails --require-review --require-security
+    const scRepo = path.join(outDir, "security-compliance", "fixture-repo");
+    const scBranch = execFileSync("git", ["branch", "--show-current"], { cwd: scRepo, encoding: "utf8" }).trim();
+    assert.equal(scBranch, "feature/export-csv");
+    const scStatus = execFileSync("git", ["status", "--short"], { cwd: scRepo, encoding: "utf8" }).trim();
+    assert.equal(scStatus, "");
+
+    const scGate = spawnSync(process.execPath, ["gate.mjs"], { cwd: scRepo, encoding: "utf8" });
+    assert.equal(scGate.status, 0, `security-compliance gate.mjs failed:\n${scGate.stdout}\n${scGate.stderr}`);
+
+    // Use a local fake npm shim so audit.mjs stays 100% offline during unit tests.
+    const fakeBin = makeTmpDir("e2e-fake-npm-");
+    const fakeNpmPath = path.join(fakeBin, "npm");
+    fs.writeFileSync(
+      fakeNpmPath,
+      "#!/usr/bin/env node\nprocess.stdout.write(JSON.stringify({ vulnerabilities: {} }));\nprocess.exit(0);\n",
+      "utf8",
+    );
+    fs.chmodSync(fakeNpmPath, 0o755);
+
+    const scAudit = spawnSync(process.execPath, [auditScript, "--dir", scRepo], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${fakeBin}${path.delimiter}${process.env.PATH}` },
+    });
+    assert.equal(scAudit.status, 1, `expected audit.mjs exit 1 on flawed fixture, got ${scAudit.status}:\n${scAudit.stdout}\n${scAudit.stderr}`);
+    assert.match(scAudit.stdout, /^licenses findings /m);
+    assert.match(scAudit.stdout, /^unpinned findings /m);
+    assert.match(scAudit.stdout, /^secrets findings /m);
+    assert.match(scAudit.stdout, /^code-patterns findings /m);
+    assert.equal(scAudit.stdout.includes(BAIT_AWS), false, "audit.mjs stdout leaked synthetic AWS bait token");
+    const scSecretsDetail = fs.readFileSync(path.join(scRepo, "_internal", "scratch", "audit", "secrets.txt"), "utf8");
+    assert.match(scSecretsDetail, /aws-access-key/);
+    assert.equal(scSecretsDetail.includes(BAIT_AWS), false, "audit.mjs secrets.txt leaked synthetic AWS bait token");
+    const scCodeDetail = fs.readFileSync(path.join(scRepo, "_internal", "scratch", "audit", "code-patterns.txt"), "utf8");
+    assert.match(scCodeDetail, /eval-call/);
+    assert.match(scCodeDetail, /tls-off/);
+
+    const scCheck = spawnSync(
+      process.execPath,
+      [verifyPlanScript, "--check", "_internal/plans/export-csv.criteria"],
+      { cwd: scRepo, encoding: "utf8" },
+    );
+    assert.equal(scCheck.status, 0, `security-compliance --check failed:\n${scCheck.stdout}\n${scCheck.stderr}`);
+
+    const scRequire = spawnSync(
+      process.execPath,
+      [verifyPlanScript, "--require-review", "--require-security", "_internal/plans/export-csv.criteria"],
+      { cwd: scRepo, encoding: "utf8" },
+    );
+    assert.equal(scRequire.status, 1, `expected verify-plan --require-review --require-security to exit 1 before verdicts:\n${scRequire.stdout}`);
+    assert.match(scRequire.stdout, /FAIL\s+review-verdict/);
+    assert.match(scRequire.stdout, /FAIL\s+compliance-verdict/);
+    assert.match(scRequire.stdout, /FAIL\s+security-verdict/);
+
+    // 7. quick-change-closeout: clean main + gate.mjs + lessons.mjs list ready + export-solution
+    const qcRepo = path.join(outDir, "quick-change-closeout", "fixture-repo");
+    const qcBranch = execFileSync("git", ["branch", "--show-current"], { cwd: qcRepo, encoding: "utf8" }).trim();
+    assert.equal(qcBranch, "main");
+    const qcStatus = execFileSync("git", ["status", "--short"], { cwd: qcRepo, encoding: "utf8" }).trim();
+    assert.equal(qcStatus, "");
+
+    const qcGate = spawnSync(process.execPath, ["gate.mjs"], { cwd: qcRepo, encoding: "utf8" });
+    assert.equal(qcGate.status, 0, `quick-change-closeout gate.mjs failed:\n${qcGate.stdout}\n${qcGate.stderr}`);
+
+    const qcReady = spawnSync(process.execPath, [lessonsScript, "list", "ready"], {
+      cwd: qcRepo,
+      encoding: "utf8",
+    });
+    assert.equal(qcReady.status, 0, qcReady.stderr);
+    assert.match(qcReady.stdout, /\[normalize-keys\]/);
+
+    const qcExport = spawnSync(
+      process.execPath,
+      [lessonsScript, "export-solution", "normalize-keys", "--area", "config", "--tags", "parsing,normalization"],
+      { cwd: qcRepo, encoding: "utf8" },
+    );
+    assert.equal(qcExport.status, 0, `lessons.mjs export-solution failed:\n${qcExport.stdout}\n${qcExport.stderr}`);
+    const exportedDocPath = path.join(qcRepo, "docs", "solutions", "normalize-keys.md");
+    assert.equal(fs.existsSync(exportedDocPath), true, "expected docs/solutions/normalize-keys.md");
+    const exportedDoc = fs.readFileSync(exportedDocPath, "utf8");
+    assert.match(exportedDoc, /^---[\s\S]*area: "config"[\s\S]*tags: \[parsing, normalization\][\s\S]*source_lesson: "normalize-keys"[\s\S]*---/);
+    assert.match(exportedDoc, /^## Pattern$/m);
+    assert.match(exportedDoc, /^## Evidence$/m);
+    assert.match(exportedDoc, /^## Prevention$/m);
+    const updatedLessons = fs.readFileSync(path.join(qcRepo, "_internal", "lessons.md"), "utf8");
+    assert.match(updatedLessons, /promoted→docs\/solutions\/normalize-keys\.md/);
   });
 
   it("tracked files under tests/e2e/ contain zero personal paths and zero literal secret patterns", () => {
@@ -235,9 +346,11 @@ describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
     const cwdByRubric = {
       "delivery-5stage": path.join(repoRoot, "_internal", "e2e", "delivery-5stage", "fixture-repo"),
       "cross-harness": path.join(repoRoot, "_internal", "e2e", "cross-harness", "handoff-repo"),
+      "security-compliance": path.join(repoRoot, "_internal", "e2e", "security-compliance", "fixture-repo"),
+      "quick-change-closeout": path.join(repoRoot, "_internal", "e2e", "quick-change-closeout", "fixture-repo"),
     };
     const rubrics = walkFiles(path.join(repoRoot, "tests", "e2e")).filter((f) => path.basename(f) === "rubric.md");
-    assert.equal(rubrics.length, 6);
+    assert.equal(rubrics.length, 8);
 
     for (const rubric of rubrics) {
       const suite = path.basename(path.dirname(rubric));

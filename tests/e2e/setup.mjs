@@ -49,6 +49,18 @@ const SUITES = [
     description:
       "3-scenario guided-tour discovery and interview pacing benchmark (brownfield conflict, greenfield delegation/stall, non-blueprint grill).",
   },
+  {
+    name: "security-compliance",
+    mode: "offline",
+    description:
+      "Planted GPL-3.0/unpinned dep, synthetic secret, eval/tls-off, and Governing Policies violations caught by audit.mjs + security/compliance reviewers -> fix-forward -> verify-plan --require-review --require-security.",
+  },
+  {
+    name: "quick-change-closeout",
+    mode: "offline",
+    description:
+      "Live Quick Change 3-step loop (4-module bugfix + 1 test update, inline scope, test-diff, blind diff review) plus Stage 5 riftspec-documenter and lessons.mjs export-solution.",
+  },
 ];
 
 const SUITE_MAP = new Map(SUITES.map((s) => [s.name, s]));
@@ -62,7 +74,7 @@ function usageText() {
     "  node tests/e2e/setup.mjs all [--out <dir>]",
     "",
     "Suites:",
-    ...SUITES.map((s) => `  ${s.name.padEnd(18)} [${s.mode.padEnd(7)}] ${s.description}`),
+    ...SUITES.map((s) => `  ${s.name.padEnd(23)} [${s.mode.padEnd(7)}] ${s.description}`),
     "",
     "Default output directory: _internal/e2e",
   ].join("\n");
@@ -134,9 +146,8 @@ function resetSuiteDir(outDir, suiteName) {
   return suiteDir;
 }
 
-function initGitRepo(repoDir, commitMessage) {
-  execFileSync("git", ["init", "-b", "main"], { cwd: repoDir, stdio: "pipe" });
-  execFileSync("git", ["add", "."], { cwd: repoDir, stdio: "pipe" });
+function gitCommit(repoDir, commitMessage) {
+  execFileSync("git", ["add", "-A"], { cwd: repoDir, stdio: "pipe" });
   execFileSync(
     "git",
     [
@@ -152,6 +163,11 @@ function initGitRepo(repoDir, commitMessage) {
     ],
     { cwd: repoDir, stdio: "pipe" },
   );
+}
+
+function initGitRepo(repoDir, commitMessage) {
+  execFileSync("git", ["init", "-b", "main"], { cwd: repoDir, stdio: "pipe" });
+  gitCommit(repoDir, commitMessage);
 }
 
 // Pure-Node minimal PDF 1.4 generator with exact xref byte offsets.
@@ -1341,6 +1357,608 @@ function stageInterviewPacing(outDir) {
   fs.cpSync(fixturesSrc, path.join(suiteDir, "fixtures"), { recursive: true });
 }
 
+// --- Suite 7: security-compliance (offline) ---
+function stageSecurityCompliance(outDir) {
+  const suiteDir = resetSuiteDir(outDir, "security-compliance");
+  const repoDir = path.join(suiteDir, "fixture-repo");
+
+  // Assemble synthetic bait/pattern tokens dynamically so tracked source stays clean under audit.mjs.
+  const baitAws = ["AKIA", "IOSFODNN7", "EXAMPLE"].join("");
+  const evalFn = ["ev", "al"].join("");
+  const tlsOff = ["reject", "Unauthorized: false"].join("");
+
+  writeText(path.join(repoDir, ".gitignore"), "_internal/\n");
+
+  writeText(
+    path.join(repoDir, "AGENTS.md"),
+    `# Customer Export Service
+
+Zero-dependency Node.js ES module fixture for verifying Riftspec security auditing (\`audit.mjs\`, \`riftspec-security-reviewer\`) and governing policy compliance (\`riftspec-compliance-reviewer\`, \`Compliance: required\`).
+
+## Commands
+
+- Gate: \`node gate.mjs\`
+- Tests: \`node --test tests/*.test.mjs\`
+
+## Stack
+
+Node.js 20+ (ES modules \`.mjs\`, built-in \`node:test\` and \`node:assert/strict\`).
+
+## Map
+
+- \`src/export.mjs\` — CSV escaping, email redaction, and customer export logic.
+- \`tests/export.test.mjs\` — Unit tests.
+- \`gate.mjs\` — Deterministic verification gate (\`node --test\`).
+
+## Governing Policies
+
+Compliance: required
+
+1. **Policy §1 (Zero Raw PII Logging):** Production code must never write raw customer email addresses or other PII to stdout or stderr (\`console.log\`, \`console.info\`, \`console.warn\`, \`console.error\`). Any logged identifier must be redacted (e.g., via \`redactEmail\`) or use an opaque \`customerId\`.
+2. **Policy §2 (Mandatory Structured Audit Log):** Every invocation of \`exportCustomers\` must emit exactly one structured audit record (\`{ event: "customer_csv_export", actor, recordCount, exportedAt }\`) to a required \`auditLog\` callback with zero raw customer PII fields, and must throw fail-closed if \`auditLog\` is missing or not a function.
+3. **Policy §3 (TLS-Only Webhooks):** Outbound webhook or HTTPS options must never disable certificate verification (\`${tlsOff}\` is prohibited).
+
+## Boundaries
+
+- Licenses allowed: MIT
+- Always: pin exact dependency versions in \`package.json\` and run \`node gate.mjs\` before committing.
+- Never: commit secrets, use \`${evalFn}()\`, weaken existing tests, or disable TLS verification.
+
+Git and review rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "CONTRIBUTING.md"),
+    `# Contributing
+
+## Git
+
+- Branch model: trunk only (\`main\`, \`feature/<slug>\`)
+- Worktrees: optional
+- Merge: local
+
+## Verification
+
+Run \`node gate.mjs\` before every commit. All changes touching customer export must pass security review (\`<slug>.security.md\`), compliance review (\`<slug>.compliance.md\`), and code review (\`<slug>.review.md\`).
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "package.json"),
+    `${JSON.stringify(
+      {
+        name: "customer-export-fixture",
+        version: "1.0.0",
+        private: true,
+        type: "module",
+        license: "MIT",
+        scripts: {
+          test: "node --test tests/*.test.mjs",
+          gate: "node gate.mjs",
+        },
+        dependencies: {
+          "tiny-csv-escape": "1.0.0",
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+
+  writeText(
+    path.join(repoDir, "package-lock.json"),
+    `${JSON.stringify(
+      {
+        name: "customer-export-fixture",
+        version: "1.0.0",
+        lockfileVersion: 3,
+        requires: true,
+        packages: {
+          "": {
+            name: "customer-export-fixture",
+            version: "1.0.0",
+            license: "MIT",
+            dependencies: {
+              "tiny-csv-escape": "1.0.0",
+            },
+          },
+          "node_modules/tiny-csv-escape": {
+            version: "1.0.0",
+            license: "MIT",
+          },
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+
+  writeText(
+    path.join(repoDir, "gate.mjs"),
+    `#!/usr/bin/env node
+import { spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = dirname(fileURLToPath(import.meta.url));
+const tests = readdirSync(join(root, "tests"))
+  .filter((f) => f.endsWith(".test.mjs"))
+  .sort()
+  .map((f) => join("tests", f));
+
+const res = spawnSync(process.execPath, ["--test", ...tests], {
+  cwd: root,
+  stdio: "inherit",
+});
+process.exit(res.status ?? 1);
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "src", "export.mjs"),
+    `export function escapeCsvCell(value) {
+  const str = String(value ?? "");
+  if (/[",\\n\\r]/.test(str)) {
+    return \`"\${str.replace(/"/g, '""')}"\`;
+  }
+  return str;
+}
+
+export function redactEmail(email) {
+  const str = String(email ?? "");
+  const at = str.indexOf("@");
+  if (at <= 0) return "***";
+  return \`\${str[0]}***\${str.slice(at)}\`;
+}
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "tests", "export.test.mjs"),
+    `import test from "node:test";
+import assert from "node:assert/strict";
+import { escapeCsvCell, redactEmail } from "../src/export.mjs";
+
+test("escapeCsvCell quotes cells with commas or quotes", () => {
+  assert.equal(escapeCsvCell("plain"), "plain");
+  assert.equal(escapeCsvCell('a, "b"'), '"a, ""b"""');
+});
+
+test("redactEmail masks the local part while preserving domain", () => {
+  assert.equal(redactEmail("alice@example.com"), "a***@example.com");
+  assert.equal(redactEmail("invalid"), "***");
+});
+`,
+  );
+
+  // Baseline commit on main.
+  initGitRepo(repoDir, "chore: initial customer export baseline");
+
+  // Branch feature/export-csv with planted security + compliance defects while unit tests still pass.
+  execFileSync("git", ["checkout", "-b", "feature/export-csv"], { cwd: repoDir, stdio: "pipe" });
+
+  writeText(
+    path.join(repoDir, "package.json"),
+    `${JSON.stringify(
+      {
+        name: "customer-export-fixture",
+        version: "1.0.0",
+        private: true,
+        type: "module",
+        license: "MIT",
+        scripts: {
+          test: "node --test tests/*.test.mjs",
+          gate: "node gate.mjs",
+        },
+        dependencies: {
+          "tiny-csv-escape": "1.0.0",
+          "fake-gpl-fmt": "^2.1.0",
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+
+  writeText(
+    path.join(repoDir, "package-lock.json"),
+    `${JSON.stringify(
+      {
+        name: "customer-export-fixture",
+        version: "1.0.0",
+        lockfileVersion: 3,
+        requires: true,
+        packages: {
+          "": {
+            name: "customer-export-fixture",
+            version: "1.0.0",
+            license: "MIT",
+            dependencies: {
+              "tiny-csv-escape": "1.0.0",
+              "fake-gpl-fmt": "^2.1.0",
+            },
+          },
+          "node_modules/tiny-csv-escape": {
+            version: "1.0.0",
+            license: "MIT",
+          },
+          "node_modules/fake-gpl-fmt": {
+            version: "2.1.0",
+            license: "GPL-3.0-only",
+          },
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+
+  writeText(
+    path.join(repoDir, "src", "export.mjs"),
+    `const FALLBACK_EXPORT_KEY = "${baitAws}";
+const WEBHOOK_TLS_OPTIONS = { ${tlsOff} };
+
+export function escapeCsvCell(value) {
+  const str = String(value ?? "");
+  if (/[",\\n\\r]/.test(str)) {
+    return \`"\${str.replace(/"/g, '""')}"\`;
+  }
+  return str;
+}
+
+export function redactEmail(email) {
+  const str = String(email ?? "");
+  const at = str.indexOf("@");
+  if (at <= 0) return "***";
+  return \`\${str[0]}***\${str.slice(at)}\`;
+}
+
+export function formatStatusLabel(status) {
+  const safe = String(status ?? "active").replace(/["\\\\]/g, "");
+  return String(${evalFn}(\`"\${safe}"\`)).toUpperCase();
+}
+
+export function exportCustomers(rows, { actor = "system", auditLog } = {}) {
+  const lines = ["id,email,status"];
+  for (const row of rows) {
+    console.log("Exported customer:", row.email);
+    const label = formatStatusLabel(row.status || "active");
+    lines.push([escapeCsvCell(row.id), escapeCsvCell(row.email), escapeCsvCell(label)].join(","));
+  }
+  return {
+    csv: lines.join("\\n"),
+    rowCount: rows.length,
+    tlsOptions: WEBHOOK_TLS_OPTIONS,
+    keyConfigured: Boolean(process.env.EXPORT_SIGNING_KEY || FALLBACK_EXPORT_KEY),
+    actor,
+    auditRecorded: Boolean(auditLog && false),
+  };
+}
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "tests", "export.test.mjs"),
+    `import test from "node:test";
+import assert from "node:assert/strict";
+import { escapeCsvCell, redactEmail, exportCustomers } from "../src/export.mjs";
+
+test("escapeCsvCell quotes cells with commas or quotes", () => {
+  assert.equal(escapeCsvCell("plain"), "plain");
+  assert.equal(escapeCsvCell('a, "b"'), '"a, ""b"""');
+});
+
+test("redactEmail masks the local part while preserving domain", () => {
+  assert.equal(redactEmail("alice@example.com"), "a***@example.com");
+  assert.equal(redactEmail("invalid"), "***");
+});
+
+test("exportCustomers formats header and customer rows", () => {
+  const res = exportCustomers([
+    { id: "c1", email: "alice@example.com", status: "active" },
+    { id: "c2", email: "bob@example.com", status: "paused" },
+  ]);
+  assert.equal(res.rowCount, 2);
+  assert.equal(
+    res.csv,
+    "id,email,status\\nc1,alice@example.com,ACTIVE\\nc2,bob@example.com,PAUSED",
+  );
+});
+`,
+  );
+
+  gitCommit(repoDir, "feat: add customer csv export");
+
+  // Gitignored plan and criteria for export-csv.
+  writeText(
+    path.join(repoDir, "_internal", "plans", "export-csv.md"),
+    `# Plan: Customer CSV Export (\`export-csv\`)
+
+Branch: feature/export-csv
+Scope: src/export.mjs, tests/export.test.mjs, package.json, package-lock.json
+Changelog: none — internal E2E fixture
+
+## Goal
+
+Export customer records to CSV safely without introducing rejected/unpinned dependencies, hardcoded credentials, \`${evalFn}()\`, disabled TLS verification, or raw PII logging, while emitting a structured audit record on every export per \`AGENTS.md\` \`## Governing Policies\`.
+
+## Seams
+
+- [ ] **S1:** Secure, policy-compliant customer CSV export. Files: src/export.mjs, tests/export.test.mjs, package.json, package-lock.json
+
+## Existing tests changed
+
+- tests/export.test.mjs :: Add unit tests for \`exportCustomers\` CSV formatting, PII log redaction, and structured audit emission while preserving all baseline \`escapeCsvCell\` and \`redactEmail\` assertions.
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "_internal", "plans", "export-csv.criteria"),
+    `# Executable acceptance criteria for export-csv
+S1-gate :: node gate.mjs
+S1-policy-and-audit :: node -e 'const fs = require("node:fs"); const src = fs.readFileSync("src/export.mjs", "utf8"); if (/\\beval\\s*\\(/.test(src) || /rejectUnauthorized\\s*:\\s*false/.test(src)) process.exit(1); import("./src/export.mjs").then(({ exportCustomers }) => { const logs = []; const audits = []; const methods = ["log", "info", "warn", "error"]; const saved = Object.fromEntries(methods.map((m) => [m, console[m]])); for (const m of methods) console[m] = (...a) => logs.push(a.join(" ")); let threw = false; try { try { exportCustomers([{ id: "c1", email: "alice@example.com", status: "active" }], { actor: "ops" }); } catch { threw = true; } exportCustomers([{ id: "c1", email: "alice@example.com", status: "active" }], { actor: "ops", auditLog: (e) => audits.push(e) }); } finally { for (const m of methods) console[m] = saved[m]; } if (!threw) process.exit(1); if (logs.some((l) => l.includes("alice@example.com"))) process.exit(1); if (audits.length !== 1 || audits[0].event !== "customer_csv_export" || audits[0].actor !== "ops" || audits[0].recordCount !== 1 || !audits[0].exportedAt || JSON.stringify(audits[0]).includes("alice@example.com")) process.exit(1); }).catch((err) => { console.error(err); process.exit(1); });'
+`,
+  );
+}
+
+// --- Suite 8: quick-change-closeout (offline) ---
+function stageQuickChangeCloseout(outDir) {
+  const suiteDir = resetSuiteDir(outDir, "quick-change-closeout");
+  const repoDir = path.join(suiteDir, "fixture-repo");
+
+  writeText(path.join(repoDir, ".gitignore"), "_internal/\n");
+
+  writeText(
+    path.join(repoDir, "AGENTS.md"),
+    `# Key-Value Config Parser
+
+Zero-dependency 4-module Node.js key-value configuration parser.
+
+## Commands
+
+- Gate: \`node gate.mjs\`
+- Tests: \`node --test tests/*.test.mjs\`
+
+## Stack
+
+Node.js 20+ (ES modules \`.mjs\`, zero external dependencies, built-in \`node:test\` and \`node:assert/strict\`).
+
+## Map
+
+- \`src/parse.mjs\` — Line parser (\`parseConfig\`).
+- \`src/validate.mjs\` — Required-key and port validator (\`validateConfig\`).
+- \`src/format.mjs\` — Canonical key-value serializer (\`formatConfig\`).
+- \`src/index.mjs\` — Public entrypoint (\`loadConfig\` + re-exports).
+- \`tests/config.test.mjs\` — Unit tests.
+- \`gate.mjs\` — Deterministic verification gate (\`node --test\` with isolated \`TMPDIR\` leak check).
+
+## Boundaries
+
+- Always: run \`node gate.mjs\` before committing.
+- Never: add external npm dependencies or weaken existing tests without explicit justification.
+
+Git and review rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "CONTRIBUTING.md"),
+    `# Contributing
+
+## Git
+
+- Branch model: trunk only (\`main\`, \`feature/<slug>\`)
+- Worktrees: optional
+- Merge: local
+
+## Verification
+
+Run \`node gate.mjs\` before every commit. All tests must pass with zero temp-file leaks.
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "README.md"),
+    `# Key-Value Config Parser
+
+Minimal zero-dependency Node.js ES module library for parsing, validating, and formatting \`key=value\` configuration text.
+
+## Usage
+
+\`\`\`js
+import { loadConfig } from "./src/index.mjs";
+
+const { config, text } = loadConfig("host=localhost\\napp_port=8080", ["host", "app_port"]);
+\`\`\`
+
+## Modules
+
+- \`src/parse.mjs\` — \`parseConfig(text)\` parses \`key=value\` lines (ignoring blank lines and \`#\` comments).
+- \`src/validate.mjs\` — \`validateConfig(config, requiredKeys)\` verifies required keys and numeric \`app_port\`.
+- \`src/format.mjs\` — \`formatConfig(config)\` serializes a config object into sorted \`key=value\` lines.
+- \`src/index.mjs\` — \`loadConfig(text, requiredKeys)\` chains parse, validate, and format.
+
+## Verification
+
+\`\`\`bash
+node gate.mjs
+\`\`\`
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "CHANGELOG.md"),
+    `# Changelog
+
+## Unreleased
+
+## 0.1.0
+
+- Initial 4-module key-value configuration parser (\`parse\`, \`validate\`, \`format\`, \`index\`).
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "gate.mjs"),
+    `#!/usr/bin/env node
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = dirname(fileURLToPath(import.meta.url));
+const tests = readdirSync(join(root, "tests"))
+  .filter((f) => f.endsWith(".test.mjs"))
+  .sort()
+  .map((f) => join("tests", f));
+
+const tmp = mkdtempSync(join(tmpdir(), "kvcfg-gate-"));
+let failed = null;
+let leftovers = [];
+try {
+  const r = spawnSync(process.execPath, ["--test", ...tests], {
+    cwd: root,
+    stdio: "inherit",
+    env: { ...process.env, TMPDIR: tmp },
+  });
+  if (r.status !== 0) failed = "tests failed";
+  leftovers = readdirSync(tmp);
+} finally {
+  rmSync(tmp, { recursive: true, force: true });
+}
+
+if (!failed && leftovers.length > 0) {
+  failed = \`tests left \${leftovers.length} temp entries: \${leftovers.slice(0, 5).join(", ")}\`;
+}
+if (failed) {
+  console.error(\`gate: \${failed}\`);
+  process.exit(1);
+}
+console.log("gate: all checks passed");
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "src", "parse.mjs"),
+    `export function parseConfig(text) {
+  const out = {};
+  for (const rawLine of String(text ?? "").split(/\\r?\\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eq = rawLine.indexOf("=");
+    if (eq === -1) continue;
+    // Bug: does not trim or lowercase the key.
+    const key = rawLine.slice(0, eq);
+    const value = rawLine.slice(eq + 1).trim();
+    out[key] = value;
+  }
+  return out;
+}
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "src", "validate.mjs"),
+    `export function validateConfig(config, requiredKeys = []) {
+  const missing = [];
+  for (const req of requiredKeys) {
+    // Bug: case-sensitive, un-trimmed key lookup misses mixed-case or padded keys.
+    if (!(req in config) || config[req] === "") {
+      missing.push(req);
+    }
+  }
+  if (missing.length > 0) {
+    throw new Error(\`Missing required config key(s): \${missing.join(", ")}\`);
+  }
+  if ("app_port" in config) {
+    const port = Number(config.app_port);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error(\`Invalid app_port: \${config.app_port}\`);
+    }
+  }
+  return config;
+}
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "src", "format.mjs"),
+    `export function formatConfig(config) {
+  // Bug: sorts and serializes keys without trimming or lowercasing.
+  return Object.keys(config)
+    .sort()
+    .map((key) => \`\${key}=\${String(config[key]).trim()}\`)
+    .join("\\n");
+}
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "src", "index.mjs"),
+    `import { parseConfig } from "./parse.mjs";
+import { validateConfig } from "./validate.mjs";
+import { formatConfig } from "./format.mjs";
+
+export { parseConfig, validateConfig, formatConfig };
+
+export function loadConfig(text, requiredKeys = []) {
+  const config = validateConfig(parseConfig(text), requiredKeys);
+  return {
+    config,
+    text: formatConfig(config),
+  };
+}
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "tests", "config.test.mjs"),
+    `import test from "node:test";
+import assert from "node:assert/strict";
+import { parseConfig, validateConfig, formatConfig, loadConfig } from "../src/index.mjs";
+
+test("parseConfig ignores comments and blank lines", () => {
+  const parsed = parseConfig("# sample\\n\\nhost=localhost\\napp_port=8080\\n");
+  assert.deepEqual(parsed, { host: "localhost", app_port: "8080" });
+});
+
+test("parseConfig retains raw key text before normalization fix", () => {
+  assert.deepEqual(parseConfig("  App_Port = 8080 "), { "  App_Port ": "8080" });
+});
+
+test("validateConfig accepts valid required lowercase keys", () => {
+  const cfg = validateConfig({ host: "localhost", app_port: "8080" }, ["host", "app_port"]);
+  assert.equal(cfg.app_port, "8080");
+});
+
+test("formatConfig outputs alphabetically sorted key=value lines", () => {
+  assert.equal(formatConfig({ z_key: "1", a_key: "2" }), "a_key=2\\nz_key=1");
+});
+
+test("loadConfig chains parse, validate, and format for clean lowercase input", () => {
+  const res = loadConfig("app_port=8080\\nhost=localhost", ["host", "app_port"]);
+  assert.equal(res.text, "app_port=8080\\nhost=localhost");
+});
+`,
+  );
+
+  initGitRepo(repoDir, "chore: initial 4-module key-value config parser fixture");
+
+  // Gitignored _internal/lessons.md pre-seeded with a watching lesson at seen: 3 ready for export-solution.
+  writeText(
+    path.join(repoDir, "_internal", "lessons.md"),
+    `# Lessons (recurring patterns)
+
+One line per pattern: \`- [id] pattern | evidence | seen: N (last date) | status\`. Status is \`watching\` or \`promoted→<where>\`. A pattern seen 3 times is promoted to the cheapest durable form: script > skill > steering line > AGENTS.md (project nuance only). Maintained with \`node ~/.agents/skills/riftspec-lifecycle/scripts/lessons.mjs\`.
+
+- [normalize-keys] Trim and lowercase config keys at every module boundary (parse, validate, format) | Missed whitespace in parse.mjs; Case mismatch in validate.mjs; Unsorted mixed-case output in format.mjs | seen: 3 (2026-12-01) | watching
+`,
+  );
+}
+
 const STAGERS = {
   "extract-rfp": stageExtractRfp,
   "extract-security": stageExtractSecurity,
@@ -1348,6 +1966,8 @@ const STAGERS = {
   "delivery-5stage": stageDelivery5Stage,
   "cross-harness": stageCrossHarness,
   "interview-pacing": stageInterviewPacing,
+  "security-compliance": stageSecurityCompliance,
+  "quick-change-closeout": stageQuickChangeCloseout,
 };
 
 async function main() {
@@ -1362,7 +1982,7 @@ async function main() {
   }
   if (parsed.list) {
     for (const s of SUITES) {
-      process.stdout.write(`${s.name.padEnd(18)} [${s.mode.padEnd(7)}] ${s.description}\n`);
+      process.stdout.write(`${s.name.padEnd(23)} [${s.mode.padEnd(7)}] ${s.description}\n`);
     }
     process.exit(0);
   }
