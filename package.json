@@ -12,7 +12,8 @@
     "url": "git+https://github.com/TylerJPresley/riftspec-agent-framework.git"
   },
   "embedded": {
-    "riftspec-blueprints": "0.6.0"
+    "riftspec-blueprints": "0.6.0",
+    "riftspec-webkit": "1.0.0"
   },
   "engines": {
     "node": ">=20"

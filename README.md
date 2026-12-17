@@ -142,7 +142,7 @@ Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or
 
 - **Harness capability tiers:**
   - **Full native subagents:** `kiro` (plus native `SessionStart` and `PreToolUse` hooks), `pi`, `claude`, `qwen`, and `opencode` deploy compiled `riftspec-*` specialist profiles alongside root rules and skills.
-  - **Root rules + skills mode:** `hermes`, `gemini`, and `codex` deploy the fenced Ring 1 block plus all 6 self-contained skills. Within this tier, `hermes` provides generic delegation (`delegate_task`) and still runs fresh-context review by passing the Mandatory Read Gate path in the brief; single-agent harnesses with no subagent tool (`codex`, `gemini` CLI) run the deterministic Stage 4 scripts and report `UNVERIFIED: no subagent tool for fresh-context review` instead of pretending a blind review happened.
+  - **Root rules + skills mode:** `hermes`, `gemini`, and `codex` deploy the fenced Ring 1 block plus all 7 self-contained skills. Within this tier, `hermes` provides generic delegation (`delegate_task`) and still runs fresh-context review by passing the Mandatory Read Gate path in the brief; single-agent harnesses with no subagent tool (`codex`, `gemini` CLI) run the deterministic Stage 4 scripts and report `UNVERIFIED: no subagent tool for fresh-context review` instead of pretending a blind review happened.
 - **Non-destructive root file registration:** For tools that use a single root instruction file (`AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md`, `SOUL.md`), `distribute.mjs` appends and updates a fenced `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` block at the bottom of the file, preserving any custom rules or identity text above it. Unchecking the tool cleanly removes only that block.
 
 ---
@@ -181,6 +181,9 @@ Unchecking a previously deployed harness (or passing `--remove ~/.config/my-agen
 > [!NOTE]
 > **Embedded `riftspec-blueprints` Skill (`v0.6.0`):** This repository ships with [`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md) `0.6.0` embedded out of the box. If you maintain a local checkout of the standalone [`riftspec-blueprints`](https://github.com/TylerJPresley/riftspec-blueprints) repository, `node scripts/distribute.mjs` automatically syncs from `../riftspec-blueprints/skills/riftspec-blueprints` (or `RIFTSPEC_BP_SOURCE`), or you can sync manually with:
 > `node scripts/sync-skill.mjs <path-to-riftspec-blueprints>/skills/riftspec-blueprints --target ./skills`
+>
+> **Embedded `riftspec-webkit` Skill (`v1.0.0`):** This repository also ships with [`riftspec-webkit`](skills/riftspec-webkit/SKILL.md) `1.0.0` embedded out of the box. If you maintain a local checkout of [`riftspec-webkit`](https://github.com/TylerJPresley/riftspec-webkit), `node scripts/distribute.mjs` automatically syncs from `../riftspec-webkit/skills/riftspec-webkit` (or `RIFTSPEC_WEBKIT_SOURCE`), or you can sync manually with:
+> `node scripts/sync-skill.mjs <path-to-riftspec-webkit>/skills/riftspec-webkit --target ./skills`
 
 ## Usage
 
@@ -287,14 +290,15 @@ Then run `node scripts/distribute.mjs --yes && node scripts/distribute.mjs --che
 
 ## High-Signal Skills
 
-To avoid skill-routing degradation ([Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)), global skills are consolidated into 6 distinct entry points:
+To avoid skill-routing degradation ([Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)), global skills are consolidated into 7 distinct entry points:
 
 1. **[`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md)** — Extract intent from existing artifacts, author, lint, export, publish, and build from 3-layer Riftspec Blueprints (`Vision`, `Structure`, `Detail`).
 2. **[`riftspec-lifecycle`](skills/riftspec-lifecycle/SKILL.md)** — Master router for project file bootstrap, triage, discovery, feature planning, test-first builds, independent review, and session handoffs.
-3. **[`riftspec-security-audit`](skills/riftspec-security-audit/SKILL.md)** — Deterministic dependency, license, secret, and security review workflow (`skills/riftspec-security-audit/scripts/audit.mjs` + `skills/riftspec-security-audit/references/security-and-audit.md`).
-4. **[`riftspec-diagnosing-bugs`](skills/riftspec-diagnosing-bugs/SKILL.md)** — Fast-feedback reproduction, root-cause hypothesis testing, and regression test verification.
-5. **[`riftspec-optimization-loop`](skills/riftspec-optimization-loop/SKILL.md)** — Measure-change-verify loop for moving a single metric toward a target at minimum cost.
-6. **[`riftspec-teach`](skills/riftspec-teach/SKILL.md)** — Long-term retention teaching workspace driven by primary sources and spaced retrieval practice.
+3. **[`riftspec-webkit`](skills/riftspec-webkit/SKILL.md)** — Layered AI web design skill stack (UX & visitor modes, Tailwind v4 + DaisyUI v5 foundation, swappable Obsidian dark/light theme, production web hygiene, and 106-pair WCAG 2.1 AA + 1.4.11 verification).
+4. **[`riftspec-security-audit`](skills/riftspec-security-audit/SKILL.md)** — Deterministic dependency, license, secret, and security review workflow (`skills/riftspec-security-audit/scripts/audit.mjs` + `skills/riftspec-security-audit/references/security-and-audit.md`).
+5. **[`riftspec-diagnosing-bugs`](skills/riftspec-diagnosing-bugs/SKILL.md)** — Fast-feedback reproduction, root-cause hypothesis testing, and regression test verification.
+6. **[`riftspec-optimization-loop`](skills/riftspec-optimization-loop/SKILL.md)** — Measure-change-verify loop for moving a single metric toward a target at minimum cost.
+7. **[`riftspec-teach`](skills/riftspec-teach/SKILL.md)** — Long-term retention teaching workspace driven by primary sources and spaced retrieval practice.
 
 ## Quality Gate & Testing
 

@@ -35,3 +35,6 @@ _internal/
 # Per-session identity and lease state (local)
 identities/
 session-leases/
+
+# Optional user-synced upstream design references inside embedded riftspec-webkit
+skills/riftspec-webkit/references/upstream/

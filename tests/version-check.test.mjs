@@ -11,13 +11,17 @@ function fixture(t, over = {}) {
   const v = {
     vision: '0.1.0',
     visionBp: '0.3.0',
+    visionWk: '1.0.0',
     changelog: '0.1.0',
     pkg: '0.1.0',
     pkgBp: '0.3.0',
+    pkgWk: '1.0.0',
     readme: '0.1.0',
     readmeBp: '0.3.0',
+    readmeWk: '1.0.0',
     skillBp: '0.3.0',
     guideBp: '0.3.0',
+    skillWk: '1.0.0',
     ...over,
   };
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'version-check-'));
@@ -26,22 +30,23 @@ function fixture(t, over = {}) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.writeFileSync(path.join(root, rel), text);
   };
-  put('skills/riftspec-lifecycle/references/vision.md', `# Vision\n\nVersion: ${v.vision}\nEmbedded Riftspec Blueprints: ${v.visionBp}\n`);
+  put('skills/riftspec-lifecycle/references/vision.md', `# Vision\n\nVersion: ${v.vision}\nEmbedded Riftspec Blueprints: ${v.visionBp}\nEmbedded Riftspec Webkit: ${v.visionWk}\n`);
   put('CHANGELOG.md', `# Changelog\n\n## Unreleased\n\n## ${v.changelog}\n`);
   put(
     'package.json',
     JSON.stringify({
       name: 'riftspec-agent-framework',
       version: v.pkg,
-      embedded: { 'riftspec-blueprints': v.pkgBp },
+      embedded: { 'riftspec-blueprints': v.pkgBp, 'riftspec-webkit': v.pkgWk },
     })
   );
   put(
     'README.md',
-    `# Riftspec Agent Framework\n\nVersion: \`${v.readme}\` · License: [MIT](LICENSE)\n\n> **Embedded \`riftspec-blueprints\` Skill (\`v${v.readmeBp}\`):**\n`
+    `# Riftspec Agent Framework\n\nVersion: \`${v.readme}\` · License: [MIT](LICENSE)\n\n> **Embedded \`riftspec-blueprints\` Skill (\`v${v.readmeBp}\`):**\n> **Embedded \`riftspec-webkit\` Skill (\`v${v.readmeWk}\`):**\n`
   );
   put('skills/riftspec-blueprints/SKILL.md', `---\nname: riftspec-blueprints\nmetadata:\n  version: "${v.skillBp}"\n---\n`);
   put('skills/riftspec-blueprints/references/riftspec-blueprints-guide.md', `# Guide\n\nVersion: ${v.guideBp}\n`);
+  put('skills/riftspec-webkit/SKILL.md', `---\nname: riftspec-webkit\nmetadata:\n  version: "${v.skillWk}"\n---\n`);
   return root;
 }
 
@@ -88,4 +93,12 @@ test('changelog heading differing from vision fails', (t) => {
   const p = versionProblems(fixture(t, { changelog: '0.0.9' }));
   assert.equal(p.length, 1);
   assert.match(p[0], /vision Version 0\.1\.0 does not equal top released CHANGELOG heading 0\.0\.9/);
+});
+
+test('embedded riftspec-webkit version differing from vision fails', (t) => {
+  const p = versionProblems(fixture(t, { pkgWk: '1.2.0', readmeWk: '1.1.0', skillWk: '1.3.0' }));
+  assert.equal(p.length, 3);
+  assert.match(p[0], /embedded\["riftspec-webkit"\]/);
+  assert.match(p[1], /README\.md Embedded riftspec-webkit/);
+  assert.match(p[2], /skills\/riftspec-webkit\/SKILL\.md version/);
 });
