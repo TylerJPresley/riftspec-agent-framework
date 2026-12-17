@@ -13,7 +13,7 @@
   },
   "embedded": {
     "riftspec-blueprints": "0.6.0",
-    "riftspec-webkit": "1.0.0"
+    "riftspec-webkit": "0.1.0"
   },
   "engines": {
     "node": ">=20"

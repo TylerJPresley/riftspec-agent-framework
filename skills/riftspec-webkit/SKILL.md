@@ -4,7 +4,7 @@ description: "Design, build, and audit production websites and web applications 
 license: "MIT"
 compatibility: "Plain Markdown and CSS; verification and optional upstream sync scripts in scripts/ need Node.js 20+"
 metadata:
-  version: "1.0.0"
+  version: "0.1.0"
 ---
 
 # Riftspec Webkit (Layered AI Web Design Skill Stack)

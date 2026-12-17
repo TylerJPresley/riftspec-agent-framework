@@ -2,7 +2,7 @@
 
 Version: 0.7.0
 Embedded Riftspec Blueprints: 0.6.0
-Embedded Riftspec Webkit: 1.0.0
+Embedded Riftspec Webkit: 0.1.0
 
 Intent: provide one portable, harness-agnostic development and project-handling framework that governs every coding agent through progressive disclosure, disk artifacts, and mechanical verification.
 Applies: every harness, agent, skill, steering rule, and project workflow managed by Riftspec Agent Framework.

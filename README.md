@@ -182,7 +182,7 @@ Unchecking a previously deployed harness (or passing `--remove ~/.config/my-agen
 > **Embedded `riftspec-blueprints` Skill (`v0.6.0`):** This repository ships with [`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md) `0.6.0` embedded out of the box. If you maintain a local checkout of the standalone [`riftspec-blueprints`](https://github.com/TylerJPresley/riftspec-blueprints) repository, `node scripts/distribute.mjs` automatically syncs from `../riftspec-blueprints/skills/riftspec-blueprints` (or `RIFTSPEC_BP_SOURCE`), or you can sync manually with:
 > `node scripts/sync-skill.mjs <path-to-riftspec-blueprints>/skills/riftspec-blueprints --target ./skills`
 >
-> **Embedded `riftspec-webkit` Skill (`v1.0.0`):** This repository also ships with [`riftspec-webkit`](skills/riftspec-webkit/SKILL.md) `1.0.0` embedded out of the box. If you maintain a local checkout of [`riftspec-webkit`](https://github.com/TylerJPresley/riftspec-webkit), `node scripts/distribute.mjs` automatically syncs from `../riftspec-webkit/skills/riftspec-webkit` (or `RIFTSPEC_WEBKIT_SOURCE`), or you can sync manually with:
+> **Embedded `riftspec-webkit` Skill (`v0.1.0`):** This repository also ships with [`riftspec-webkit`](skills/riftspec-webkit/SKILL.md) `0.1.0` embedded out of the box. If you maintain a local checkout of [`riftspec-webkit`](https://github.com/TylerJPresley/riftspec-webkit), `node scripts/distribute.mjs` automatically syncs from `../riftspec-webkit/skills/riftspec-webkit` (or `RIFTSPEC_WEBKIT_SOURCE`), or you can sync manually with:
 > `node scripts/sync-skill.mjs <path-to-riftspec-webkit>/skills/riftspec-webkit --target ./skills`
 
 ## Usage
