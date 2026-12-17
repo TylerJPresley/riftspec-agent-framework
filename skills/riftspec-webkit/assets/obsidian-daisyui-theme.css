@@ -59,7 +59,7 @@
   --ui-ring: rgba(226, 232, 240, 0.09);
   --ui-ring-strong: rgba(226, 232, 240, 0.16);
   --ui-border-strong: #2b3a50;
-  --ui-control-border: #64748b;
+  --ui-control-border: #56667c;
   --ui-divider: rgba(148, 163, 184, 0.12);
   --ui-text-muted: #94a3b8;
   --ui-text-faint: #8799b3;
@@ -117,7 +117,7 @@
   --ui-ring: rgba(15, 23, 42, 0.09);
   --ui-ring-strong: rgba(15, 23, 42, 0.16);
   --ui-border-strong: #bcc8d8;
-  --ui-control-border: #78889e;
+  --ui-control-border: #7e8ea4;
   --ui-divider: rgba(15, 23, 42, 0.08);
   --ui-text-muted: #475569;
   --ui-text-faint: #4f5d73;
@@ -177,7 +177,7 @@
     --ui-ring: rgba(15, 23, 42, 0.09);
     --ui-ring-strong: rgba(15, 23, 42, 0.16);
     --ui-border-strong: #bcc8d8;
-    --ui-control-border: #78889e;
+    --ui-control-border: #7e8ea4;
     --ui-divider: rgba(15, 23, 42, 0.08);
     --ui-text-muted: #475569;
     --ui-text-faint: #4f5d73;

@@ -16,7 +16,7 @@ Every text pair across all 6 dark and 6 light surfaces (`base-100`, `base-200`, 
   - Elevated panel / workbench: `#111824` (`--color-base-200`)
   - Structural chrome & quiet control frames (`.ui-segmented`, `.ui-icon-chip`, inline `<code>`): `#1e293b` (`--color-base-300`)
   - Secondary outline button & subtle hairline frame: `#2b3a50` (`--ui-border-strong`)
-  - Form field & dialog boundary (WCAG 1.4.11 `>= 3:1`, **form inputs/checkboxes/radios/dialogs only**): `#64748b` (`--ui-control-border`, `3.74–4.12:1`)
+  - Form field & dialog boundary (WCAG 1.4.11 `>= 3:1`, **form inputs/checkboxes/radios/dialogs only**): `#56667c` (`--ui-control-border`, `3.04–3.35:1`)
   - Muted & faint text: `#94a3b8` (`--ui-text-muted`) · `#8799b3` (`--ui-text-faint`, `>= 5.04:1` on every dark surface including `base-300`)
 - **Split-complementary semantic accents (foreground-content on semantic-fill, focal points & signals only):**
   - Primary / info (Sky Cyan `198°`): `#06131f` on `#38bdf8` (dark, `8.75:1`) · `#ffffff` on `#075985` (light, `7.56:1`)
@@ -24,7 +24,7 @@ Every text pair across all 6 dark and 6 light surfaces (`base-100`, `base-200`, 
   - Accent (Cool Teal `173°`, bridges primary & success): `#042220` on `#2dd4bf` (dark, `8.99:1`) · `#ffffff` on `#0f766e` (light, `5.47:1`)
   - Success (Emerald `158°`): `#052017` on `#34d399` (dark, `8.91:1`) · `#ffffff` on `#065f46` (light, `7.68:1`)
   - Error (Coral / Crimson `0°`): `#240707` on `#f87171` (dark, `6.85:1`) · `#ffffff` on `#b91c1c` (light, `6.47:1`)
-- **Light mode parity (`obsidian-light`):** `#f8fafc` canvas, `#ffffff` elevated surfaces, `#f1f5f9` recessed wells, `#dbe3ee` / `#bcc8d8` structural & button hairlines, `#78889e` form-field & dialog borders (`3.26–3.61:1`), `#475569` muted text, `#4f5d73` faint text (`>= 5.16:1` on every light surface including `base-300`). Keep `<meta name="theme-color">` synced to `#0a0e14` (dark) / `#f8fafc` (light).
+- **Light mode parity (`obsidian-light`):** `#f8fafc` canvas, `#ffffff` elevated surfaces, `#f1f5f9` recessed wells, `#dbe3ee` / `#bcc8d8` structural & button hairlines, `#7e8ea4` form-field & dialog borders (`3.01–3.34:1`), `#475569` muted text, `#4f5d73` faint text (`>= 5.16:1` on every light surface including `base-300`). Keep `<meta name="theme-color">` synced to `#0a0e14` (dark) / `#f8fafc` (light).
 
 ---
 
