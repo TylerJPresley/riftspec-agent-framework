@@ -23,12 +23,12 @@ function runDist(home, extraArgs = []) {
   );
 }
 
-test("deploys to detected default app folders (kiro, pi, claude), rewrites skill paths per app, and skips unselected hermes", (t) => {
+test("deploys to detected default app folders (kiro, pi, claude), rewrites skill paths per app, and skips unselected codex", (t) => {
   const home = makeHome(t);
   fs.mkdirSync(path.join(home, ".kiro"), { recursive: true });
   fs.mkdirSync(path.join(home, ".pi", "agent"), { recursive: true });
   fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
-  fs.mkdirSync(path.join(home, ".hermes"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".codex"), { recursive: true });
 
   // Simulate symlinked target subdirectory ~/.pi/agent/agents -> ~/.agents/agents
   fs.symlinkSync(path.join(home, ".agents", "agents"), path.join(home, ".pi", "agent", "agents"));
@@ -64,8 +64,8 @@ test("deploys to detected default app folders (kiro, pi, claude), rewrites skill
   const claudeReviewer = fs.readFileSync(path.join(home, ".claude", "agents", "riftspec-reviewer.md"), "utf8");
   assert.match(claudeReviewer, /tools: Read, Grep, Glob, LS, Write, Edit, Bash/);
 
-  // Hermes and agents-global are not deployed by default
-  assert.ok(!fs.existsSync(path.join(home, ".hermes", ".riftspec-manifest.json")), "hermes should not be deployed by default");
+  // Codex and agents-global are not deployed by default
+  assert.ok(!fs.existsSync(path.join(home, ".codex", ".riftspec-manifest.json")), "codex should not be deployed by default");
   assert.ok(!fs.existsSync(path.join(home, ".agents", ".riftspec-manifest.json")), "agents-global should not be deployed by default");
   assert.ok(fs.existsSync(path.join(home, ".agents", ".riftspec-targets.json")), "config file still lives in ~/.agents");
 });
@@ -103,20 +103,20 @@ test("--targets selects exact targets and uninstalls previously deployed targets
   fs.mkdirSync(path.join(home, ".gemini"), { recursive: true });
   fs.mkdirSync(path.join(home, ".qwen"), { recursive: true });
   fs.writeFileSync(path.join(home, ".qwen", "settings.json"), JSON.stringify({ context: { fileName: "AGENTS.md" } }, null, 2) + "\n");
-  fs.mkdirSync(path.join(home, ".hermes"), { recursive: true });
-  fs.writeFileSync(path.join(home, ".hermes", "SOUL.md"), "You are Hermes Agent, built by Nous Research.\n");
+  fs.mkdirSync(path.join(home, ".codex"), { recursive: true });
+  fs.writeFileSync(path.join(home, ".codex", "AGENTS.md"), "# User Codex Rules\n");
 
-  const r1 = runDist(home, ["--targets", "claude,gemini,qwen,hermes"]);
+  const r1 = runDist(home, ["--targets", "claude,gemini,qwen,codex"]);
   assert.equal(r1.status, 0, r1.stdout + r1.stderr);
   assert.ok(fs.existsSync(path.join(home, ".gemini", "GEMINI.md")));
   assert.ok(fs.existsSync(path.join(home, ".qwen", "QWEN.md")));
   const qwenSettings = JSON.parse(fs.readFileSync(path.join(home, ".qwen", "settings.json"), "utf8"));
   assert.deepEqual(qwenSettings.context.fileName, ["QWEN.md", "AGENTS.md"]);
-  assert.ok(fs.existsSync(path.join(home, ".hermes", "SOUL.md")));
-  const hermesSoul = fs.readFileSync(path.join(home, ".hermes", "SOUL.md"), "utf8");
-  assert.match(hermesSoul, /You are Hermes Agent, built by Nous Research\./);
-  assert.match(hermesSoul, /<!-- RIFTSPEC:START -->/);
-  assert.match(hermesSoul, /~\/\.hermes\/skills\/riftspec-lifecycle/);
+  assert.ok(fs.existsSync(path.join(home, ".codex", "AGENTS.md")));
+  const codexAgents = fs.readFileSync(path.join(home, ".codex", "AGENTS.md"), "utf8");
+  assert.match(codexAgents, /# User Codex Rules/);
+  assert.match(codexAgents, /<!-- RIFTSPEC:START -->/);
+  assert.match(codexAgents, /~\/\.codex\/skills\/riftspec-lifecycle/);
   const qwenMd = fs.readFileSync(path.join(home, ".qwen", "QWEN.md"), "utf8");
   assert.match(qwenMd, /~\/\.qwen\/skills\/riftspec-lifecycle/);
   assert.ok(fs.existsSync(path.join(home, ".qwen", "agents", "riftspec-reviewer.md")));
@@ -125,17 +125,17 @@ test("--targets selects exact targets and uninstalls previously deployed targets
   assert.match(qwenReviewer, /- grep_search/);
   assert.ok(!fs.existsSync(path.join(home, ".qwen", "agents", "riftspec-director.md")));
 
-  // Now omit gemini, qwen, and hermes -> should automatically uninstall them and restore Hermes SOUL.md
+  // Now omit gemini, qwen, and codex -> should automatically uninstall them and restore Codex AGENTS.md
   const r2 = runDist(home, ["--targets", "claude"]);
   assert.equal(r2.status, 0, r2.stdout + r2.stderr);
   assert.ok(!fs.existsSync(path.join(home, ".gemini", "GEMINI.md")));
   assert.ok(!fs.existsSync(path.join(home, ".gemini", ".riftspec-manifest.json")));
   assert.ok(!fs.existsSync(path.join(home, ".qwen", "QWEN.md")));
   assert.ok(!fs.existsSync(path.join(home, ".qwen", ".riftspec-manifest.json")));
-  assert.ok(!fs.existsSync(path.join(home, ".hermes", ".riftspec-manifest.json")));
-  const restoredSoul = fs.readFileSync(path.join(home, ".hermes", "SOUL.md"), "utf8");
-  assert.match(restoredSoul, /You are Hermes Agent, built by Nous Research\./);
-  assert.doesNotMatch(restoredSoul, /<!-- RIFTSPEC:START -->/);
+  assert.ok(!fs.existsSync(path.join(home, ".codex", ".riftspec-manifest.json")));
+  const restoredCodex = fs.readFileSync(path.join(home, ".codex", "AGENTS.md"), "utf8");
+  assert.match(restoredCodex, /# User Codex Rules/);
+  assert.doesNotMatch(restoredCodex, /<!-- RIFTSPEC:START -->/);
 });
 
 test("updates existing Riftspec deployment in place and prunes stale managed files", (t) => {

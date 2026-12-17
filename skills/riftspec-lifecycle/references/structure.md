@@ -5,7 +5,7 @@ Applies: when maintaining `~/.agents`, bootstrapping or auditing a project repos
 
 ## 1. Layout of the Riftspec Agent Framework & Deployed Harnesses
 
-Riftspec Agent Framework organizes all capabilities into self-contained skills (`skills/riftspec-*/`), specialist subagents (`agents/<app>/riftspec-*.{md,json}`), and one single always-on Ring 1 source (`templates/AGENTS.md`, deployed as `steering/riftspec.md` for Kiro or as a managed `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` block in `AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md`, or `SOUL.md` for Pi, Claude Code, Qwen Code, Gemini CLI, OpenCode, Codex, and Hermes).
+Riftspec Agent Framework organizes all capabilities into self-contained skills (`skills/riftspec-*/`), specialist subagents (`agents/<app>/riftspec-*.{md,json}`), and one single always-on Ring 1 source (`templates/AGENTS.md`, deployed as `steering/riftspec.md` for Kiro or as a managed `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` block in `AGENTS.md`, `CLAUDE.md`, `QWEN.md`, or `GEMINI.md` for Pi, Claude Code, Qwen Code, Gemini CLI, OpenCode, and Codex).
 
 ```text
 riftspec-agent-framework/

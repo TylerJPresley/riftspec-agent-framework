@@ -28,10 +28,10 @@ Harness-agnostic framework for AI coding agents—3-ring progressive context, li
 ## Why AI Coding Agents Drift—and How Riftspec Fixes It
 
 Riftspec was born out of two real-world frustrations:
-1. **The local-model harness gap:** Commercial cloud harnesses (Claude Code, Kiro, Codex, Gemini CLI) rely on thousands of words of proprietary system-prompt engineering under the hood. When you point a lighter open harness (`pi.dev`, `opencode`, `qwen-code`, `hermes`) at a local or self-hosted model, it lacks that foundational guidance—dumping massive walls of unreadable text, hallucinating tool flags, or wandering into unrequested refactors.
+1. **The local-model harness gap:** Commercial cloud harnesses (Claude Code, Kiro, Codex, Gemini CLI) rely on thousands of words of proprietary system-prompt engineering under the hood. When you point a lighter open harness (`pi.dev`, `opencode`, `qwen-code`) at a local or self-hosted model, it lacks that foundational guidance—dumping massive walls of unreadable text, hallucinating tool flags, or wandering into unrequested refactors.
 2. **The plan-drift & self-grading problem (even on frontier cloud models):** Even top-tier cloud models drift from the plan during long sessions. Left in a single context window, an agent will guess unstated requirements, over-engineer speculative abstractions, weaken a failing test assertion to get green, and slam the human with a 200-line victory lap that hides what was actually skipped.
 
-Whether you are running a local model on your own hardware or switching between Kiro, Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode, Pi, and Hermes, the same failure modes appear as a project grows:
+Whether you are running a local model on your own hardware or switching between Kiro, Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode, and Pi, the same failure modes appear as a project grows:
 
 - **Walls of text & scope inflation:** Without strict response-length calibration and `YAGNI` boundaries, agents bury the human in filler and build features nobody asked for.
 - **Attention dilution:** Once always-on instructions bloat past a compact core budget, models start selectively dropping constraints.
@@ -136,14 +136,13 @@ Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or
 | **`gemini`** | `~/.gemini` | `GEMINI.md` (managed `<!-- RIFTSPEC -->` bottom block) | — | `config/skills/riftspec-*/` | — |
 | **`opencode`** | `~/.config/opencode` | `AGENTS.md` (managed `<!-- RIFTSPEC -->` bottom block) | `agents/opencode/riftspec-*.md` → `~/.config/opencode/agents/riftspec-*.md` (8 specialists) | `skills/riftspec-*/` | — |
 | **`codex`** | `~/.codex` | `AGENTS.md` (managed `<!-- RIFTSPEC -->` bottom block) | — | `skills/riftspec-*/` | — |
-| **`hermes`** | `~/.hermes` | `SOUL.md` (managed `<!-- RIFTSPEC -->` bottom block) | — (uses generic `delegate_task`) | `skills/riftspec-*/` | — |
 | **`agents-global`** | `~/.agents` | `steering/riftspec.md` (optional shared store) | `agents/prompts/riftspec-*.md` → `~/.agents/agents/riftspec-*.md` | `skills/riftspec-*/` | `hooks/riftspec-handoff-start.json`, `hooks/riftspec-guard-pretool.json` |
-| **Custom (`--add`)** | `<dir>[:<layout>]` | Inferred or specified layout (`pi`, `claude`, `qwen`, `kiro`, `gemini`, `codex`, `hermes`, `opencode`, `agents`, `agents-global`) | Per layout | Per layout | Per layout |
+| **Custom (`--add`)** | `<dir>[:<layout>]` | Inferred or specified layout (`pi`, `claude`, `qwen`, `kiro`, `gemini`, `codex`, `opencode`, `agents`, `agents-global`) | Per layout | Per layout | Per layout |
 
 - **Harness capability tiers:**
   - **Full native subagents:** `kiro` (plus native `SessionStart` and `PreToolUse` hooks), `pi`, `claude`, `qwen`, and `opencode` deploy compiled `riftspec-*` specialist profiles alongside root rules and skills.
-  - **Root rules + skills mode:** `hermes`, `gemini`, and `codex` deploy the fenced Ring 1 block plus all 7 self-contained skills. Within this tier, `hermes` provides generic delegation (`delegate_task`) and still runs fresh-context review by passing the Mandatory Read Gate path in the brief; single-agent harnesses with no subagent tool (`codex`, `gemini` CLI) run the deterministic Stage 4 scripts and report `UNVERIFIED: no subagent tool for fresh-context review` instead of pretending a blind review happened.
-- **Non-destructive root file registration:** For tools that use a single root instruction file (`AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md`, `SOUL.md`), `distribute.mjs` appends and updates a fenced `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` block at the bottom of the file, preserving any custom rules or identity text above it. Unchecking the tool cleanly removes only that block.
+  - **Root rules + skills mode:** `gemini` and `codex` deploy the fenced Ring 1 block plus all 7 self-contained skills. Single-agent harnesses with no subagent tool (`codex`, `gemini` CLI) run the deterministic Stage 4 scripts and report `UNVERIFIED: no subagent tool for fresh-context review` instead of pretending a blind review happened.
+- **Non-destructive root file registration:** For tools that use a single root instruction file (`AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md`), `distribute.mjs` appends and updates a fenced `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` block at the bottom of the file, preserving any custom rules or identity text above it. Unchecking the tool cleanly removes only that block.
 
 ---
 
@@ -151,25 +150,25 @@ Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or
 
 Requires Node.js 20+ (Node.js 22+ recommended for blueprint linting) and Git.
 
-Clone the repository and preview deployment (`--dry-run` previews detected default targets `kiro`, `pi`, and `claude` or your saved selections; pass `--targets <name>` or run the interactive checklist for `qwen`, `gemini`, `hermes`, `codex`, `opencode`, or `agents-global`):
+Clone the repository and preview deployment (`--dry-run` previews detected default targets `kiro`, `pi`, and `claude` or your saved selections; pass `--targets <name>` or run the interactive checklist for `qwen`, `gemini`, `codex`, `opencode`, or `agents-global`):
 
 ```bash
 git clone https://github.com/TylerJPresley/riftspec-agent-framework.git
 cd riftspec-agent-framework
 node scripts/distribute.mjs --dry-run
-node scripts/distribute.mjs --dry-run --targets gemini,codex,hermes
+node scripts/distribute.mjs --dry-run --targets gemini,codex
 ```
 
-Run `node scripts/distribute.mjs` to open the **interactive target checklist**, showing every supported tool location (`~/.kiro`, `~/.pi/agent`, `~/.claude`, `~/.qwen`, `~/.gemini`, `~/.hermes`, `~/.codex`, `~/.config/opencode`, `~/.agents`), its currently deployed version, and which files need updating:
+Run `node scripts/distribute.mjs` to open the **interactive target checklist**, showing every supported tool location (`~/.kiro`, `~/.pi/agent`, `~/.claude`, `~/.qwen`, `~/.gemini`, `~/.codex`, `~/.config/opencode`, `~/.agents`), its currently deployed version, and which files need updating:
 
 ```bash
 # Interactive checklist (↑/↓ move, Space toggle, c add custom dir, Enter confirm)
 node scripts/distribute.mjs
 
 # Deploy specific built-in targets non-interactively
-node scripts/distribute.mjs --yes --targets claude,codex,hermes
+node scripts/distribute.mjs --yes --targets claude,codex,gemini
 
-# Add a custom target or project directory (optional layout suffix: :pi, :claude, :qwen, :gemini, :kiro, :codex, :hermes, :opencode, :agents, or :agents-global)
+# Add a custom target or project directory (optional layout suffix: :pi, :claude, :qwen, :gemini, :kiro, :codex, :opencode, :agents, or :agents-global)
 node scripts/distribute.mjs --add ~/.config/my-agent
 
 # Non-interactive deploy using your saved target selection (~/.agents/.riftspec-targets.json)
@@ -187,7 +186,7 @@ Unchecking a previously deployed harness (or passing `--remove ~/.config/my-agen
 
 ## Usage
 
-Once deployed, each AI harness automatically loads Ring 1 (`AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md`, `SOUL.md`, or `steering/riftspec.md`) and discovers Ring 2 skills and subagents from its own deployed `skills/` and `agents/` directories.
+Once deployed, each AI harness automatically loads Ring 1 (`AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md`, or `steering/riftspec.md`) and discovers Ring 2 skills and subagents from its own deployed `skills/` and `agents/` directories.
 
 ### With an agent
 

@@ -5,7 +5,6 @@
 //   - claude        (~/.claude)          -> CLAUDE.md (managed block), agents/riftspec-*.md, skills/riftspec-*/
 //   - qwen          (~/.qwen)            -> QWEN.md (managed block), agents/riftspec-*.md, skills/riftspec-*/
 //   - gemini        (~/.gemini)          -> GEMINI.md (managed block), config/skills/riftspec-*/
-//   - hermes        (~/.hermes)          -> SOUL.md (managed block), skills/riftspec-*/
 //   - codex         (~/.codex)           -> AGENTS.md (managed block), skills/riftspec-*/
 //   - opencode      (~/.config/opencode) -> AGENTS.md (managed block), agents/riftspec-*.md, skills/riftspec-*/
 //   - agents        (~/.agents)          -> optional shared store (steering/, agents/, skills/, hooks/)
@@ -14,7 +13,7 @@
 // Self-Contained Per-App Deployment:
 //   - Each deployed target has its skill/script paths rewritten to that target's own skills folder
 //     (e.g. ~/.kiro/skills/..., ~/.pi/agent/skills/..., ~/.claude/skills/...) so no target depends on ~/.agents.
-//   - Root instruction files (AGENTS.md, CLAUDE.md, QWEN.md, GEMINI.md, SOUL.md) use a non-destructive
+//   - Root instruction files (AGENTS.md, CLAUDE.md, QWEN.md, GEMINI.md) use a non-destructive
 //     `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` block appended at the bottom so existing user content above is preserved.
 //   - Saved target selection and custom directories live in `~/.agents/.riftspec-targets.json`.
 
@@ -326,8 +325,6 @@ function layoutSpec(layout) {
     case "pi":
     case "opencode":
       return { layout, rootDoc: "AGENTS.md", skillSubdir: "skills", agentSubdir: "agents" };
-    case "hermes":
-      return { layout: "hermes", rootDoc: "SOUL.md", skillSubdir: "skills" };
     case "codex":
       return { layout: "codex", rootDoc: "AGENTS.md", skillSubdir: "skills" };
     case "agents":
@@ -346,7 +343,6 @@ function inferLayoutFromDir(absDir, explicitLayout) {
   if (base.includes("qwen")) return "qwen";
   if (base.includes("gemini")) return "gemini";
   if (full.includes("/.pi/") || base === "pi") return "pi";
-  if (base.includes("hermes")) return "hermes";
   if (base.includes("codex")) return "codex";
   if (base.includes("opencode")) return "opencode";
   if (base === ".agents" || base === "agents") return "agents-global";
@@ -456,7 +452,7 @@ function parseAddSpec(spec) {
   const colonIdx = spec.lastIndexOf(":");
   if (colonIdx > 1) {
     const maybeLayout = spec.slice(colonIdx + 1);
-    if (["agents", "agents-global", "kiro", "pi", "claude", "qwen", "gemini", "hermes", "codex", "opencode"].includes(maybeLayout)) {
+    if (["agents", "agents-global", "kiro", "pi", "claude", "qwen", "gemini", "codex", "opencode"].includes(maybeLayout)) {
       rawPath = spec.slice(0, colonIdx);
       explicitLayout = maybeLayout === "agents" ? "agents-global" : maybeLayout;
     }
@@ -473,7 +469,6 @@ const commonTargets = [
   { name: "claude", root: path.join(home, ".claude"), ...layoutSpec("claude"), defaultSelected: true },
   { name: "qwen", root: path.join(home, ".qwen"), ...layoutSpec("qwen"), defaultSelected: false },
   { name: "gemini", root: path.join(home, ".gemini"), ...layoutSpec("gemini"), defaultSelected: false },
-  { name: "hermes", root: path.join(home, ".hermes"), ...layoutSpec("hermes"), defaultSelected: false },
   { name: "codex", root: path.join(home, ".codex"), ...layoutSpec("codex"), defaultSelected: false },
   { name: "opencode", root: path.join(home, ".config", "opencode"), ...layoutSpec("opencode"), defaultSelected: false },
   { name: "agents-global", root: path.join(home, ".agents"), ...layoutSpec("agents-global"), defaultSelected: false },

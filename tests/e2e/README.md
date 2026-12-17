@@ -2,7 +2,7 @@
 
 Repeatable, on-demand end-to-end LLM and integration test suites for verifying changes to Riftspec Ring 1 steering (`templates/AGENTS.md`), specialist prompts (`agents/prompts/`), lifecycle scripts (`skills/riftspec-lifecycle/`), security scripts (`skills/riftspec-security-audit/`), and embedded blueprints (`skills/riftspec-blueprints/`).
 
-Unit tests run fast, offline, and free via `node gate.mjs` (zero LLM calls, zero model tokens). The E2E suites here stage isolated fixtures into gitignored `_internal/e2e/` so contributors can test real agent behavior across harnesses (`kiro`, `pi`, `claude`, `qwen`, `gemini`, `codex`, `opencode`, `hermes`) without polluting tracked repository files or committing third-party repos, binary PDFs, or synthetic bait secrets.
+Unit tests run fast, offline, and free via `node gate.mjs` (zero LLM calls, zero model tokens). The E2E suites here stage isolated fixtures into gitignored `_internal/e2e/` so contributors can test real agent behavior across harnesses (`kiro`, `pi`, `claude`, `qwen`, `gemini`, `codex`, `opencode`) without polluting tracked repository files or committing third-party repos, binary PDFs, or synthetic bait secrets.
 
 > [!IMPORTANT]
 > **Cost & Model Requirement:**
