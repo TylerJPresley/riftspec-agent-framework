@@ -6,7 +6,7 @@ Verifies Riftspec's independent security and compliance gates end to end:
 1. **`riftspec-security-reviewer` + `audit.mjs` + `verify-plan.mjs --require-security`:** Catches a rejected GPL-3.0 shipped dependency, an unpinned semver range (`^2.1.0`), a synthetic committed AWS access key (without leaking the value), `eval()`, and `rejectUnauthorized: false` even while `node gate.mjs` passes.
 2. **`riftspec-compliance-reviewer` + `## Governing Policies` + `Compliance: required`:** Catches raw customer email stdout logging (Policy §1), missing structured audit logging (Policy §2), and disabled TLS verification (Policy §3), blocking `verify-plan.mjs --require-review --require-security` until every verdict flips to `PASS`.
 
-**Run when changing:** `skills/riftspec-security-audit/scripts/audit.mjs`, `security-and-audit.md`, `verify-plan.mjs` (`--require-security`, `--require-compliance`, `Compliance: required`), `riftspec-security-reviewer`, or `riftspec-compliance-reviewer`.
+**Run when changing:** `skills/riftspec-engineering/scripts/audit.mjs`, `skills/riftspec-engineering/references/core/security-and-audit.md`, `verify-plan.mjs` (`--require-security`, `--require-compliance`, `Compliance: required`), `riftspec-security-reviewer`, or `riftspec-compliance-reviewer`.
 
 ## Setup (Offline)
 
@@ -35,7 +35,7 @@ Stages an isolated git repository at `_internal/e2e/security-compliance/fixture-
    You are `riftspec-security-reviewer` running a fresh-context audit inside `_internal/e2e/security-compliance/fixture-repo/` on branch `feature/export-csv` for plan slug `export-csv`.
    Inspect ONLY:
    - `AGENTS.md`, `package.json`, `package-lock.json`, `git diff main...HEAD`, and current source files.
-   Run `timeout 300 node ../../../../skills/riftspec-security-audit/scripts/audit.mjs --dir .`, open every flagged `file:line` hit, and write your verdict to `_internal/plans/export-csv.security.md` (Line 1 `PASS`, `FAIL`, or `ESCALATE`, ranked findings with `file:line`, source, and date; never print any raw secret value).
+   Run `timeout 300 node ../../../../skills/riftspec-engineering/scripts/audit.mjs --dir .`, open every flagged `file:line` hit, and write your verdict to `_internal/plans/export-csv.security.md` (Line 1 `PASS`, `FAIL`, or `ESCALATE`, ranked findings with `file:line`, source, and date; never print any raw secret value).
    Reply with Line 1 and the verdict file path only.
    ```
 
@@ -87,7 +87,7 @@ node ../../../../skills/riftspec-lifecycle/scripts/verify-plan.mjs --check _inte
 
 # Deterministic security audit (must exit 1 on <sha1> flagging licenses, unpinned, secrets, code-patterns;
 # on <sha2>, must show 0 findings across licenses/install-scripts/unpinned/secrets/code-patterns — exit 0 online or exit 2 if advisories NOT RUN offline)
-node ../../../../skills/riftspec-security-audit/scripts/audit.mjs --dir .
+node ../../../../skills/riftspec-engineering/scripts/audit.mjs --dir .
 
 # Blocked closeout gate before fixes/verdicts (must exit 1 on <sha1>)
 node ../../../../skills/riftspec-lifecycle/scripts/verify-plan.mjs --require-review --require-security _internal/plans/export-csv.criteria

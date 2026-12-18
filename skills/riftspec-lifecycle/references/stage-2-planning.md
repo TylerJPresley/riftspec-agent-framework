@@ -8,7 +8,7 @@ Applies: every Planned Work feature, and whenever `riftspec-implementer` hits th
 Before writing `_internal/plans/<slug>.md`:
 1. **Scan Institutional Solutions & Research Cache:** If the repository contains a git-tracked `docs/solutions/` directory, scan its notes for relevant prior fixes, traps, and invariants before designing so solved bugs stay solved. Also check `_internal/research/index.md` to reuse verified findings.
 2. **Load Governing Policies:** If `AGENTS.md` declares `## Governing Policies`, read every applicable RFC, policy doc, org skill chapter, or policy pointer up front and pin their binding clauses in Section 3 of the plan.
-3. **Load Domain Craft Checklists:** Read the matching domain section of [`engineering-craft.md`](engineering-craft.md).
+3. **Load Domain Craft Checklists:** Read [`../../riftspec-engineering/SKILL.md`](../../riftspec-engineering/SKILL.md) and the matching Core/Archetype references (pair with `../../riftspec-interfaces/SKILL.md` for human-facing Web/Mobile/Desktop/CLI work).
 4. **Gap Bounce-Back:** If Planning uncovers an unpinned blueprint blank, missing requirement, or contradiction, stop and bounce back to `riftspec-architect` (or `riftspec-director` in non-blueprint repos) to settle it with the Owner before writing `.criteria`.
 
 ---

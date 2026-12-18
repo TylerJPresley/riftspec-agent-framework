@@ -57,9 +57,14 @@ Once `riftspec-documenter` completes:
      2. Open/draft the pull request with the plan outcome, verification output, review/compliance verdicts, and AI disclosure, then **stop** for human approval and merge. Never auto-merge.
      3. After the PR merges, run `node ~/.agents/skills/riftspec-lifecycle/scripts/worktree.mjs clean <slug> --delete-branch` and archive `_internal/plans/<slug>.*`.
    - **Push refusals:** If `push.mjs` refuses with `[dirty]`, route to `riftspec-implementer`; route any other refusal (`[protected]`, `[spike]`, `[ahead]`) to the Owner.
-3. **Integration & Release:**
+3. **Integration & Release Cutover Checklist:**
    - Merging `dev/<engineer>` into `develop` (non-squashed) or `main` (`push.mjs --integrate`) happens only on the Owner's explicit command.
-   - Before a release, route the real-environment check ([`stage-4-review.md`](stage-4-review.md)), `riftspec-security-reviewer` audit, and `CHANGELOG.md` update; the Owner tags and ships.
+   - Before cutting a tagged release, verify all five items and hand off to the Owner for tagging and publishing (agents never run `git tag`):
+     1. **Version parity:** Package manifest, canonical version source (`vision.md` or `package.json`), README, and any embedded skill versions agree cleanly.
+     2. **`CHANGELOG.md`:** Move `## Unreleased` items under the new SemVer heading + ISO date (`Keep a Changelog` format) with any breaking-change migration notes.
+     3. **Final deterministic gates:** Clean working tree, `node gate.mjs` exits `0`, and `riftspec-security-reviewer` (`audit.mjs`) reports `PASS` with zero open `NEEDS-DECISION` items.
+     4. **Real-environment smoke check:** Executed per [`stage-4-review.md`](stage-4-review.md) Section 4.1 (or explicitly disclosed under `NOT VERIFIED`).
+     5. **Owner approval:** Present the final diff summary and verification evidence; wait for the Owner to tag, push, and publish.
 
 ---
 

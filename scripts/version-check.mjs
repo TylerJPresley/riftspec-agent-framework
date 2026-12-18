@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: MIT
 // version-check.mjs: skills/riftspec-lifecycle/references/vision.md holds the single source of the framework version
-// (`Version: X.Y.Z`), embedded Riftspec Blueprints (`Embedded Riftspec Blueprints: A.B.C`), and embedded Riftspec Webkit (`Embedded Riftspec Webkit: W.X.Y`).
+// (`Version: X.Y.Z`) and embedded Riftspec Blueprints (`Embedded Riftspec Blueprints: A.B.C`).
 // versionProblems(root) returns problem strings; empty means every copy agrees across:
-//   - skills/riftspec-lifecycle/references/vision.md (`Version:`, `Embedded Riftspec Blueprints:`, `Embedded Riftspec Webkit:`)
+//   - skills/riftspec-lifecycle/references/vision.md (`Version:`, `Embedded Riftspec Blueprints:`)
 //   - CHANGELOG.md (top released `## X.Y.Z` heading)
-//   - package.json (`version`, `embedded["riftspec-blueprints"]`, `embedded["riftspec-webkit"]`)
-//   - README.md (`Version: \`X.Y.Z\``, embedded notes for `riftspec-blueprints` and `riftspec-webkit`)
+//   - package.json (`version`, `embedded["riftspec-blueprints"]`)
+//   - README.md (`Version: \`X.Y.Z\``, embedded note for `riftspec-blueprints`)
 //   - skills/riftspec-blueprints/SKILL.md (`metadata.version`)
 //   - skills/riftspec-blueprints/references/riftspec-blueprints-guide.md (`Version:`)
-//   - skills/riftspec-webkit/SKILL.md (`metadata.version`)
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -23,12 +22,9 @@ export function versionProblems(root) {
   if (!vm) return ["no 'Version:' line in skills/riftspec-lifecycle/references/vision.md"];
   const em = visionText.match(/^Embedded Riftspec Blueprints:\s*(\S+)\s*$/m);
   if (!em) return ["no 'Embedded Riftspec Blueprints:' line in skills/riftspec-lifecycle/references/vision.md"];
-  const wm = visionText.match(/^Embedded Riftspec Webkit:\s*(\S+)\s*$/m);
-  if (!wm) return ["no 'Embedded Riftspec Webkit:' line in skills/riftspec-lifecycle/references/vision.md"];
 
   const version = vm[1];
   const bpVersion = em[1];
-  const wkVersion = wm[1];
   const problems = [];
 
   let topReleased = null;
@@ -61,10 +57,6 @@ export function versionProblems(root) {
     if (pkgBp !== bpVersion) {
       problems.push(`package.json embedded["riftspec-blueprints"] ${pkgBp} does not equal vision Embedded Riftspec Blueprints ${bpVersion}`);
     }
-    const pkgWk = pkg?.embedded?.['riftspec-webkit'];
-    if (pkgWk !== wkVersion) {
-      problems.push(`package.json embedded["riftspec-webkit"] ${pkgWk} does not equal vision Embedded Riftspec Webkit ${wkVersion}`);
-    }
   }
 
   const readmePath = join(root, 'README.md');
@@ -83,12 +75,6 @@ export function versionProblems(root) {
       problems.push('README.md is missing the Embedded riftspec-blueprints Skill version note');
     } else if (rbm[1] !== bpVersion) {
       problems.push(`README.md Embedded riftspec-blueprints ${rbm[1]} does not equal vision Embedded Riftspec Blueprints ${bpVersion}`);
-    }
-    const rwm = readmeText.match(/Embedded `riftspec-webkit` Skill \(`v([^`]+)`\)/);
-    if (!rwm) {
-      problems.push('README.md is missing the Embedded riftspec-webkit Skill version note');
-    } else if (rwm[1] !== wkVersion) {
-      problems.push(`README.md Embedded riftspec-webkit ${rwm[1]} does not equal vision Embedded Riftspec Webkit ${wkVersion}`);
     }
   }
 
@@ -109,16 +95,6 @@ export function versionProblems(root) {
     const gm = readFileSync(bpGuidePath, 'utf8').match(/^Version:\s*(\S+)\s*$/m);
     if (!gm || gm[1] !== bpVersion) {
       problems.push(`skills/riftspec-blueprints/references/riftspec-blueprints-guide.md Version ${gm ? gm[1] : 'missing'} does not equal vision Embedded Riftspec Blueprints ${bpVersion}`);
-    }
-  }
-
-  const wkSkillPath = join(root, 'skills', 'riftspec-webkit', 'SKILL.md');
-  if (!existsSync(wkSkillPath)) {
-    problems.push('skills/riftspec-webkit/SKILL.md is missing');
-  } else {
-    const wsm = readFileSync(wkSkillPath, 'utf8').match(/^\s+version:\s*"?([^"\s]+)"?\s*$/m);
-    if (!wsm || wsm[1] !== wkVersion) {
-      problems.push(`skills/riftspec-webkit/SKILL.md version ${wsm ? wsm[1] : 'missing'} does not equal vision Embedded Riftspec Webkit ${wkVersion}`);
     }
   }
 

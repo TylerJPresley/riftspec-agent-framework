@@ -18,7 +18,7 @@ after(() => {
 });
 
 const here = path.dirname(new URL(import.meta.url).pathname);
-const SCRIPT = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "skills", "riftspec-security-audit", "scripts", "audit.mjs");
+const SCRIPT = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "skills", "riftspec-engineering", "scripts", "audit.mjs");
 
 // A fake `npm` is placed first on PATH so no test reaches the network.
 function tmp() {

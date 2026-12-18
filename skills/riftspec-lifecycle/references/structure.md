@@ -20,12 +20,12 @@ riftspec-agent-framework/
 ├── hooks/              # Kiro hooks: SessionStart handoff (riftspec-handoff-start.json) & PreToolUse guard (riftspec-guard-pretool.json)
 ├── skills/             # Ring 2 & Ring 3: Self-contained capability routers (SKILL.md + references/ + assets/ + scripts/)
 │   ├── riftspec-blueprints/       # 3-layer specification standard, guides, templates, extract, linter, export & publish tools
+│   ├── riftspec-interfaces/       # 3-axis human-product interface skill (Core I1–I7, Web/Mobile/Desktop/CLI, stack/brand, 106-pair WCAG gate)
+│   ├── riftspec-engineering/      # Language-agnostic engineering craft (E1–E7, 7 core domains, 5 archetypes, debugging, security & audit.mjs)
 │   ├── riftspec-lifecycle/        # Master lifecycle router:
-│   │   ├── references/          # vision.md, structure.md, lifecycle.md, stage-1-discovery.md..stage-5-closeout.md, roles-and-standing-rules.md, engineering-craft.md
+│   │   ├── references/          # vision.md, structure.md, lifecycle.md, stage-1-discovery.md..stage-5-closeout.md, roles-and-standing-rules.md
 │   │   ├── assets/              # Starter templates (AGENTS, CONTRIBUTING, README, gate.mjs, plan, handoff, discovery)
 │   │   └── scripts/             # verify-plan.mjs, test-diff.mjs, worktree.mjs, hook-helper.mjs, steering-lint.mjs, progress.mjs, lessons.mjs, research-index.mjs, push.mjs, ctx.mjs, kiro-usage.mjs, usage-breakdown.mjs
-│   ├── riftspec-security-audit/   # references/{security-and-audit.md, audit-ecosystems.md} + scripts/audit.mjs
-│   ├── riftspec-diagnosing-bugs/  # Fast-feedback bug reproduction & root-cause workflow
 │   ├── riftspec-optimization-loop/# Measure-change-verify optimization loop
 │   └── riftspec-teach/            # Primary-source spaced-retrieval teaching workspace
 ├── scripts/            # Repo maintainer scripts (distribute.mjs, sync-agents.mjs, sync-skill.mjs, version-check.mjs, links-check.mjs)
@@ -97,9 +97,9 @@ All working state lives inside `<project>/_internal/` (gitignored), never in `/t
 └── backups/            # Pre-edit backups of files outside the project repo (cleared when done)
 ```
 
-## 5. Deterministic Scripts (`~/.agents/skills/riftspec-lifecycle/scripts/`)
+## 5. Deterministic Scripts (`~/.agents/skills/riftspec-*/scripts/`)
 
-Run scripts from the target project's working directory (`node ~/.agents/skills/riftspec-lifecycle/scripts/<script>.mjs`):
+Run scripts from the target project's working directory (`node ~/.agents/skills/<skill>/scripts/<script>.mjs`):
 
 | Script | Purpose | Command |
 |--------|---------|---------|
@@ -107,7 +107,9 @@ Run scripts from the target project's working directory (`node ~/.agents/skills/
 | `test-diff.mjs` | Auto-detects branch diffs (or `--base <ref> --head <ref>`), reconciles modified existing tests against `## 6. Existing tests changed` via `--plan`, and flags `WEAKENED` assertions (`.skip`, deleted asserts). | `node ~/.agents/skills/riftspec-lifecycle/scripts/test-diff.mjs [--base <ref>] [--head <ref>] --plan _internal/plans/<slug>.md` |
 | `worktree.mjs` | Provisions and cleans isolated sibling git worktrees (`../<repo>-wt-<slug>` on `feature/<slug>`) with a symlinked `_internal/` directory so plans, handoffs, and reviews never split-brain. | `node ~/.agents/skills/riftspec-lifecycle/scripts/worktree.mjs <create\|list\|clean> [slug] [--delete-branch]` |
 | `hook-helper.mjs` | Deterministic hook runtime (`handoff` for SessionStart context injection; `lint` for blueprint auto-lint; `guard` paired with `hooks/riftspec-guard-pretool.json` to block secret reads and destructive shell commands). | `node ~/.agents/skills/riftspec-lifecycle/scripts/hook-helper.mjs <handoff\|lint\|guard>` |
-| `audit.mjs` | Scans dependencies, licenses, install scripts, secrets, and code patterns into `_internal/scratch/audit/`. | `timeout 300 node ~/.agents/skills/riftspec-security-audit/scripts/audit.mjs` |
+| `audit.mjs` | Scans dependencies, licenses, install scripts, secrets, and code patterns into `_internal/scratch/audit/`. | `timeout 300 node ~/.agents/skills/riftspec-engineering/scripts/audit.mjs` |
+| `riftspec-engineering-verify.mjs` | Verifies `riftspec-engineering` script syntax, frontmatter, links, zero personal paths, and 0 orphan references. | `node ~/.agents/skills/riftspec-engineering/scripts/riftspec-engineering-verify.mjs` |
+| `riftspec-interfaces-verify.mjs` | Verifies `riftspec-interfaces` script syntax, frontmatter, links, 0 orphan references, and Web Axis 3 theme CSS (28 tokens + 106 WCAG pairs; pass `--theme-css <path>` for brand overrides). | `node ~/.agents/skills/riftspec-interfaces/scripts/riftspec-interfaces-verify.mjs` |
 | `progress.mjs` | Updates or checks `_internal/handoff.md` state. | `node ~/.agents/skills/riftspec-lifecycle/scripts/progress.mjs` |
 | `lessons.mjs` | Records recurring friction (`add`), lists patterns seen ≥3 times (`list ready`), marks promoted (`promote`), or exports solved institutional fixes into git-tracked `docs/solutions/` (`export-solution`). | `node ~/.agents/skills/riftspec-lifecycle/scripts/lessons.mjs <add\|list ready\|promote\|export-solution>` |
 | `research-index.mjs` | Rebuilds and validates `_internal/research/index.md` frontmatter and dates. | `node ~/.agents/skills/riftspec-lifecycle/scripts/research-index.mjs [--check]` |

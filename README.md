@@ -20,7 +20,7 @@ Harness-agnostic framework for AI coding agents—3-ring progressive context, li
 - [Usage](#usage)
 - [Custom Policies & Team Governance](#custom-policies--team-governance)
 - [Core Documentation](#core-documentation)
-- [High-Signal Skills](#high-signal-skills)
+- [Four Core Pillars (+ Standalone Skills)](#four-core-pillars--standalone-skills)
 - [Quality Gate & Testing](#quality-gate--testing)
 - [Contributing](#contributing)
 - [License](#license)
@@ -58,7 +58,7 @@ Models treat passive `"see docs/foo.md"` links as optional suggestions, yet stuf
 | Ring | Location | Exposure | Role |
 |------|----------|----------|------|
 | **Ring 1: Always-On Posture** | [`templates/AGENTS.md`](templates/AGENTS.md) | **100% (Every turn, ~3.4k tokens)** | Single source of truth for non-negotiable behavioral invariants, safety boundaries, and **Mandatory Read Gates** into Ring 3 (deployed as `steering/riftspec.md` for Kiro or a managed root block for every other harness). |
-| **Ring 2: Triggered Entry Points** | [`agents/prompts/*.md`](agents/prompts/) & [`skills/*/SKILL.md`](skills/) | **Descriptions at startup; body on demand** | 8 specialist subagent contracts (compiled per app into `agents/{kiro,pi,claude,qwen,opencode}`) and 6 consolidated, self-contained high-signal skills ([Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)). |
+| **Ring 2: Triggered Entry Points** | [`agents/prompts/*.md`](agents/prompts/) & [`skills/*/SKILL.md`](skills/) | **Descriptions at startup; body on demand** | 8 specialist subagent contracts (compiled per app into `agents/{kiro,pi,claude,qwen,opencode}`) and 6 consolidated, self-contained high-signal skills (4 core pillars + `riftspec-optimization-loop` & `riftspec-teach`; [Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)). |
 | **Ring 3: Self-Contained Skill Docs & Scripts** | [`skills/*/references/`](skills/), [`assets/`](skills/), & [`scripts/*.mjs`](skills/) | **0% until read or executed** | Authoritative lifecycle methodology, domain engineering checklists, starter templates, and deterministic `.mjs` scripts bundled inside each owning skill. |
 
 ### 2. Spec-Driven Development with Riftspec Blueprints
@@ -119,7 +119,7 @@ Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or
 - **`backlog.md`:** Groomed running list of unscheduled work items, bugs, and follow-ups awaiting triage (`Spike`, `Small Work`, `Quick Change`, or `Planned Work`), keeping large item queues out of chat while keeping `docs/blueprints/questions.md` focused on spec blanks and `_internal/plans/` on active builds.
 - **`lessons.md` & `docs/solutions/` (`lessons.mjs`):** Tracks recurring friction. When a pattern is recorded 3 times (`READY`), a retrospective promotes it into a deterministic script check first, a doc/skill second, and an always-on steering rule only as a last resort; `lessons.mjs export-solution <id>` exports durable institutional fixes into git-tracked `docs/solutions/` so future `riftspec-planner` passes scan them before designing.
 - **`research/` (`research-index.mjs`):** Durable cache of primary sources and cited findings verified by SHA-256 hash so future sessions never pay tokens to re-research the same API or library.
-- **Zero-Dependency Verification Scripts ([`skills/riftspec-lifecycle/scripts/`](skills/riftspec-lifecycle/scripts/) & [`skills/riftspec-security-audit/scripts/`](skills/riftspec-security-audit/scripts/)):** Pure Node.js (`.mjs`) tools (`verify-plan.mjs`, `test-diff.mjs`, `worktree.mjs`, `hook-helper.mjs`, `audit.mjs`, `steering-lint.mjs`, `push.mjs`, `progress.mjs`, `lessons.mjs`, `research-index.mjs`, plus optional Kiro CLI diagnostic utilities `ctx.mjs`, `kiro-usage.mjs`, and `usage-breakdown.mjs`) execute mechanical checks and PreToolUse secret/destructive-command guards (`hooks/riftspec-guard-pretool.json`) with zero external `npm` packages.
+- **Zero-Dependency Verification Scripts ([`skills/riftspec-lifecycle/scripts/`](skills/riftspec-lifecycle/scripts/), [`skills/riftspec-engineering/scripts/`](skills/riftspec-engineering/scripts/) & [`skills/riftspec-interfaces/scripts/`](skills/riftspec-interfaces/scripts/)):** Pure Node.js (`.mjs`) tools (`verify-plan.mjs`, `test-diff.mjs`, `worktree.mjs`, `hook-helper.mjs`, `audit.mjs`, `riftspec-engineering-verify.mjs`, `riftspec-interfaces-verify.mjs`, `steering-lint.mjs`, `push.mjs`, `progress.mjs`, `lessons.mjs`, `research-index.mjs`, plus optional Kiro CLI diagnostic utilities `ctx.mjs`, `kiro-usage.mjs`, and `usage-breakdown.mjs`) execute mechanical checks and PreToolUse secret/destructive-command guards (`hooks/riftspec-guard-pretool.json`) with zero external `npm` packages.
 
 ---
 
@@ -141,7 +141,7 @@ Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or
 
 - **Harness capability tiers:**
   - **Full native subagents:** `kiro` (plus native `SessionStart` and `PreToolUse` hooks), `pi`, `claude`, `qwen`, and `opencode` deploy compiled `riftspec-*` specialist profiles alongside root rules and skills.
-  - **Root rules + skills mode:** `gemini` and `codex` deploy the fenced Ring 1 block plus all 7 self-contained skills. Single-agent harnesses with no subagent tool (`codex`, `gemini` CLI) run the deterministic Stage 4 scripts and report `UNVERIFIED: no subagent tool for fresh-context review` instead of pretending a blind review happened.
+  - **Root rules + skills mode:** `gemini` and `codex` deploy the fenced Ring 1 block plus all 6 consolidated self-contained skills. Single-agent harnesses with no subagent tool (`codex`, `gemini` CLI) run the deterministic Stage 4 scripts and report `UNVERIFIED: no subagent tool for fresh-context review` instead of pretending a blind review happened.
 - **Non-destructive root file registration:** For tools that use a single root instruction file (`AGENTS.md`, `CLAUDE.md`, `QWEN.md`, `GEMINI.md`), `distribute.mjs` appends and updates a fenced `<!-- RIFTSPEC:START --> ... <!-- RIFTSPEC:END -->` block at the bottom of the file, preserving any custom rules or identity text above it. Unchecking the tool cleanly removes only that block.
 
 ---
@@ -180,9 +180,6 @@ Unchecking a previously deployed harness (or passing `--remove ~/.config/my-agen
 > [!NOTE]
 > **Embedded `riftspec-blueprints` Skill (`v0.6.0`):** This repository ships with [`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md) `0.6.0` embedded out of the box. If you maintain a local checkout of the standalone [`riftspec-blueprints`](https://github.com/TylerJPresley/riftspec-blueprints) repository, `node scripts/distribute.mjs` automatically syncs from `../riftspec-blueprints/skills/riftspec-blueprints` (or `RIFTSPEC_BP_SOURCE`), or you can sync manually with:
 > `node scripts/sync-skill.mjs <path-to-riftspec-blueprints>/skills/riftspec-blueprints --target ./skills`
->
-> **Embedded `riftspec-webkit` Skill (`v0.1.0`):** This repository also ships with [`riftspec-webkit`](skills/riftspec-webkit/SKILL.md) `0.1.0` embedded out of the box. If you maintain a local checkout of [`riftspec-webkit`](https://github.com/TylerJPresley/riftspec-webkit), `node scripts/distribute.mjs` automatically syncs from `../riftspec-webkit/skills/riftspec-webkit` (or `RIFTSPEC_WEBKIT_SOURCE`), or you can sync manually with:
-> `node scripts/sync-skill.mjs <path-to-riftspec-webkit>/skills/riftspec-webkit --target ./skills`
 
 ## Usage
 
@@ -215,7 +212,7 @@ node ~/.claude/skills/riftspec-lifecycle/scripts/verify-plan.mjs _internal/plans
 node ~/.claude/skills/riftspec-lifecycle/scripts/test-diff.mjs
 
 # Run a deterministic dependency, license, secret, and code-pattern audit
-timeout 300 node ~/.claude/skills/riftspec-security-audit/scripts/audit.mjs
+timeout 300 node ~/.claude/skills/riftspec-engineering/scripts/audit.mjs
 
 # Lint a Riftspec Blueprint directory or run an upstream change impact check
 node ~/.claude/skills/riftspec-blueprints/scripts/riftspec-blueprints-lint.mjs docs/blueprints
@@ -283,21 +280,58 @@ Then run `node scripts/distribute.mjs --yes && node scripts/distribute.mjs --che
 - **[`skills/riftspec-lifecycle/references/structure.md`](skills/riftspec-lifecycle/references/structure.md)** — Anatomy of deployed harness layouts (and optional `~/.agents`), required project repository files (`AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `docs/blueprints/`, `gate.mjs`), `_internal/` working folder layout, and script reference table.
 - **[`skills/riftspec-lifecycle/references/lifecycle.md`](skills/riftspec-lifecycle/references/lifecycle.md)** — Four-lane triage (`Spike`, `Small Work`, `Quick Change`, `Planned Work`), backlog grooming, and router into focused stage files: [`stage-1-discovery.md`](skills/riftspec-lifecycle/references/stage-1-discovery.md), [`stage-2-planning.md`](skills/riftspec-lifecycle/references/stage-2-planning.md), [`stage-3-implementation.md`](skills/riftspec-lifecycle/references/stage-3-implementation.md), [`stage-4-review.md`](skills/riftspec-lifecycle/references/stage-4-review.md), and [`stage-5-closeout.md`](skills/riftspec-lifecycle/references/stage-5-closeout.md).
 - **[`skills/riftspec-lifecycle/references/roles-and-standing-rules.md`](skills/riftspec-lifecycle/references/roles-and-standing-rules.md)** — Specialist write scopes, the 7-Part Specialist Brief, universal standing rules, `CONFLICT` protocol, structured reply format (`D1/C1/A1/P1/N1`), context handoffs, research cache, and retrospective lesson promotion.
-- **[`skills/riftspec-security-audit/references/security-and-audit.md`](skills/riftspec-security-audit/references/security-and-audit.md)** — Secure-by-default principles, 9-point security review checklist, and mechanical dependency/license/secret auditing via `skills/riftspec-security-audit/scripts/audit.mjs`.
-- **[`skills/riftspec-lifecycle/references/engineering-craft.md`](skills/riftspec-lifecycle/references/engineering-craft.md)** — Domain engineering checklists (Requirements/EARS, Architecture, Backend/APIs, Data, Systems/CLI, Web/Frontend, Cloud Ops, Reliability/SRE, Product).
+- **[`skills/riftspec-engineering/SKILL.md`](skills/riftspec-engineering/SKILL.md)** — Language-agnostic engineering craft (`E1–E7` invariants, 7 Core domains including repro-first debugging and 9-point security checklist + `audit.mjs`, plus 5 lazy-loaded System Archetypes).
 - **[`skills/riftspec-lifecycle/assets/`](skills/riftspec-lifecycle/assets/)** & **[`skills/riftspec-lifecycle/references/`](skills/riftspec-lifecycle/references/)** — Starter templates (`AGENTS.template.md`, `CONTRIBUTING.template.md`, `README.template.md`, `gate.template.mjs`, `plan-template.md`, `handoff-template.md`, `discovery-round-template.md`, `ears-gwt.md`) and reference tables.
 
-## High-Signal Skills
+## Four Core Pillars (+ Standalone Skills)
 
-To avoid skill-routing degradation ([Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)), global skills are consolidated into 7 distinct entry points:
+To avoid skill-routing degradation ([Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)), the framework consolidates into **4 focused software-delivery pillars** plus **2 standalone framework skills** (`6` skills total) — with `riftspec-blueprints` as the only standalone repository and `riftspec-interfaces`, `riftspec-engineering`, and `riftspec-lifecycle` living natively here:
 
-1. **[`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md)** — Extract intent from existing artifacts, author, lint, export, publish, and build from 3-layer Riftspec Blueprints (`Vision`, `Structure`, `Detail`).
-2. **[`riftspec-lifecycle`](skills/riftspec-lifecycle/SKILL.md)** — Master router for project file bootstrap, triage, discovery, feature planning, test-first builds, independent review, and session handoffs.
-3. **[`riftspec-webkit`](skills/riftspec-webkit/SKILL.md)** — Layered AI web design skill stack (UX & visitor modes, Tailwind v4 + DaisyUI v5 foundation, swappable Obsidian dark/light theme, production web hygiene, and 106-pair WCAG 2.1 AA + 1.4.11 verification).
-4. **[`riftspec-security-audit`](skills/riftspec-security-audit/SKILL.md)** — Deterministic dependency, license, secret, and security review workflow (`skills/riftspec-security-audit/scripts/audit.mjs` + `skills/riftspec-security-audit/references/security-and-audit.md`).
-5. **[`riftspec-diagnosing-bugs`](skills/riftspec-diagnosing-bugs/SKILL.md)** — Fast-feedback reproduction, root-cause hypothesis testing, and regression test verification.
-6. **[`riftspec-optimization-loop`](skills/riftspec-optimization-loop/SKILL.md)** — Measure-change-verify loop for moving a single metric toward a target at minimum cost.
-7. **[`riftspec-teach`](skills/riftspec-teach/SKILL.md)** — Long-term retention teaching workspace driven by primary sources and spaced retrieval practice.
+1. **[`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md)** *(embedded + standalone repo)* — Extract intent from existing artifacts, author, lint, export, publish, and build from 3-layer Riftspec Blueprints (`Vision`, `Structure`, `Detail`).
+2. **[`riftspec-interfaces`](skills/riftspec-interfaces/SKILL.md)** *(native pillar)* — Self-contained 3-axis interface design skill covering universal human-interface principles (`I1–I7` + 7 Core domains + cold technical & outside-visitor review), 4 platform adapters (`web`, `mobile`, `desktop`, `cli`), and an overrideable **Web medium (`web`)** Axis 3 default (Tailwind v4 + DaisyUI v5 stack + Obsidian dark/light skin, with `--theme-css` 106-pair WCAG 2.1 AA + 1.4.11 verification).
+3. **[`riftspec-engineering`](skills/riftspec-engineering/SKILL.md)** *(native pillar)* — Language-agnostic engineering, debugging, and security craft: `E1–E7` root assertions, 5-tier conflict precedence, 7 Core domains (Architecture/Boundaries, Correctness/Concurrency, Data/Expand-Contract Migrations, Security + `audit.mjs`, Testing + Repro-First Bug Diagnosis, Performance/Resilience/Backpressure, Observability/Delivery), and 5 lazy-loaded System Archetypes (`APIs/Services`, `Workers/Pipelines`, `Libraries/SDKs`, `Cloud/Ops`, `AI Backends`).
+4. **[`riftspec-lifecycle`](skills/riftspec-lifecycle/SKILL.md)** *(native pillar)* — Process & governance spine: 3-ring progressive context, 4 proportional lanes (`Spike`, `Small Work`, `Quick Change`, `Planned Work` + emergency hotfix/rollback fast-track), stages 1–5 + release cutover checklist, worktrees, scope locks, vertical TDD, `verify-plan` / `test-diff` / `push`, and cold adversarial review.
+5. **[`riftspec-optimization-loop`](skills/riftspec-optimization-loop/SKILL.md)** *(standalone framework skill)* — Measure-change-verify loop for tuning a single frozen metric (latency, friction, tokens, evals) toward a target at minimum cost.
+6. **[`riftspec-teach`](skills/riftspec-teach/SKILL.md)** *(standalone framework skill)* — Long-term retention teaching workspace driven by primary sources and spaced retrieval practice.
+
+### Engineering Coverage Tree (`skills/riftspec-engineering/`)
+
+```text
+Riftspec Engineering (v0.1.0 — Language-Agnostic Invariants, MIT)
+├── 0. Entry & Precedence (SKILL.md · core/principles.md)
+│   └── Root Assertions (E1–E7) · 5-Tier Precedence (Security/Integrity > Spec > Archetype > Stack > Core) · Anti-Patterns
+├── Axis 1 — Universal Engineering Core (references/core/)
+│   ├── 1. Architecture & Boundaries    EARS/GWT · Cohesive Seams · Monolith-First · Single State Owner · 3rd-Party Adapters · Hyrum's Law · ADRs
+│   ├── 2. Correctness & Concurrency    Parse-at-Boundaries · Typed Errors · Idempotency Keys · 409 Optimistic Concurrency · Atomic Files · Timeouts/Cancel
+│   ├── 3. Data & Evolution             Invariants First · Right Store · Parameterized SQL · Short Tx · Expand→Backfill→Switch→Contract Migrations
+│   ├── 4. Security & Audit             Least Privilege · Tenant Isolation (IDOR) · 9-Point Security Checklist · audit.mjs (6 Checks, SPDX Allow-List)
+│   ├── 5. Testing & Debugging          Real-Boundary Pyramid · Mutation Checks · 11-Step Repro-First Bug Diagnosis · Fast Deterministic Feedback Loops
+│   ├── 6. Performance & Resilience     Bounded Queues/FDs/Caches · N+1 Prevention · Jittered Retries · Circuit Breakers · Backpressure (pairs w/ optimization-loop)
+│   └── 7. Observability & Delivery     Structured JSON Logs + PII Redaction · RED/USE Metrics · SLOs · Liveness/Readiness · Graceful Drain · Rollouts
+├── Axis 2 — System Archetype Adapters (references/archetypes/)
+│   ├── APIs & Services                 Status Semantics · RFC 9457 Errors · Cursor Pagination · Idempotency · Rate Limits · HMAC Webhooks · Versioning
+│   ├── Workers & Pipelines             At-Least-Once · Transactional Outbox · Visibility Timeouts · DLQs/Poison Pills · Checkpointing · Cron Locks
+│   ├── Libraries & SDKs                Narrow Public Surface · Strict SemVer · Typed Errors · Zero/Minimal Runtime Deps · Consumer-Level Tests
+│   ├── Cloud & Ops                     Source→Deploy IaC · Least-Privilege IAM · Runtime Vault Secrets · Immutable Artifacts · Blue-Green/Canary
+│   └── AI & Agent Backends             Prompt-Injection Data Isolation · Deterministic Tool AuthZ · Output Schema Validation · Token/Cost Caps · Evals
+└── Deterministic Scripts               scripts/audit.mjs (6-check supply-chain/secret gate) · scripts/riftspec-engineering-verify.mjs (0-orphan gate)
+```
+
+### Lifecycle Coverage Tree (`skills/riftspec-lifecycle/`)
+
+```text
+Riftspec Lifecycle (Agent Process, Governance & Verification Spine)
+├── Philosophy & Structure              vision.md (A1–A7 Assertions, 3 Rings) · structure.md (Repo Anatomy, _internal/, Scripts) · 15 Starter Assets
+├── Triage & Proportionality            lifecycle.md (Spike, Small Work, Quick Change, Planned Work, Hotfix/Rollback) · triage-labels.md · Backlog Hygiene
+├── 5-Stage Planned Work Pipeline
+│   ├── Stage 1 · Discovery             stage-1-discovery.md (EXTRACT, Guided-Tour Rounds, questions.md, Competing Approaches)
+│   ├── Stage 2 · Planning              stage-2-planning.md (Systems Map, Pinned Decisions, Rejected Alternatives, Vertical Seams, .criteria)
+│   ├── Stage 3 · Implementation        stage-3-implementation.md (worktree.mjs, Scope Lock, RED→GREEN Vertical TDD, Mutation Check, 2-Strike Halt)
+│   ├── Stage 4 · Adversarial Review    stage-4-review.md (Blind Handoff, Pre-Build Red-Team, Stage A/B Fault-Injection, Security & Compliance, UNVERIFIED)
+│   └── Stage 5 · Close-Out & Release   stage-5-closeout.md (Documenter, Merge: local | pr-required, Release Cutover Checklist, lessons.mjs export-solution)
+├── Roles, Memory & Communication       roles-and-standing-rules.md (8 Specialist Scopes, CONFLICT, D1/C1/A1/P1/N1) · research-cache-format.md · writing-rewrites.md
+└── Deterministic Scripts (12)          verify-plan.mjs · test-diff.mjs · worktree.mjs · hook-helper.mjs · steering-lint.mjs · progress.mjs · lessons.mjs · research-index.mjs · push.mjs · Kiro diagnostics (ctx, kiro-usage, usage-breakdown)
+```
 
 ## Quality Gate & Testing
 

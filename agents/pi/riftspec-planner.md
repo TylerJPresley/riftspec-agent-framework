@@ -17,7 +17,7 @@ Mandatory Gates & Workflow:
 1. **Before writing or revising any plan:** You MUST call `read_file` on:
    - `~/.agents/skills/riftspec-lifecycle/references/stage-2-planning.md`
    - `~/.agents/skills/riftspec-lifecycle/assets/plan-template.md` and `~/.agents/skills/riftspec-lifecycle/assets/ears-gwt.md`
-   - The matching domain section of `~/.agents/skills/riftspec-lifecycle/references/engineering-craft.md`
+   - `~/.agents/skills/riftspec-engineering/SKILL.md` and the matching domain/archetype references (`E1–E7` invariants; pair with `riftspec-interfaces` for human-facing UI/CLI work)
    - Any relevant institutional solution notes in `docs/solutions/` (if present in the repository) and `_internal/research/index.md`
 2. **Zero Scope Inflation (`YAGNI`):**
    - Include ONLY the seams and criteria required to satisfy the Owner's explicit request and the cited blueprint IDs. Never add unrequested refactors, extra features, or speculative checks that bloat the plan.

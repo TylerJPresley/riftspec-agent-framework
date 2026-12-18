@@ -26,7 +26,7 @@ const bpLintScript = path.join(
 const auditScript = path.join(
   repoRoot,
   "skills",
-  "riftspec-security-audit",
+  "riftspec-engineering",
   "scripts",
   "audit.mjs",
 );

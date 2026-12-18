@@ -118,33 +118,6 @@ function syncEmbeddedRiftspecBlueprints() {
   }
 }
 
-function syncEmbeddedRiftspecWebkit() {
-  const defaultUpstream = path.resolve(source, "..", "riftspec-webkit", "skills", "riftspec-webkit");
-  const upstream = process.env.RIFTSPEC_WEBKIT_SOURCE || defaultUpstream;
-  const syncScript = path.join(source, "scripts", "sync-skill.mjs");
-  if (!fs.existsSync(path.join(upstream, "SKILL.md")) || !fs.existsSync(syncScript)) return true;
-  const targetDir = path.join(source, "skills");
-  try {
-    execFileSync(process.execPath, [syncScript, upstream, "--target", targetDir, "--check"], { stdio: "pipe" });
-    return true;
-  } catch {
-    if (checkOnly || dryRun) {
-      try {
-        execFileSync(process.execPath, [syncScript, upstream, "--target", targetDir, "--check"], { stdio: "inherit" });
-      } catch {
-        // print diff output
-      }
-      return false;
-    }
-    try {
-      execFileSync(process.execPath, [syncScript, upstream, "--target", targetDir], { stdio: "inherit" });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-}
-
 function runSyncAgents() {
   const syncScript = path.join(source, "scripts", "sync-agents.mjs");
   if (!fs.existsSync(syncScript)) return true;
@@ -729,10 +702,6 @@ if (!checkOnly) {
     console.error("distribute: riftspec-blueprints sync check failed; aborting");
     process.exit(1);
   }
-  if (!syncEmbeddedRiftspecWebkit()) {
-    console.error("distribute: riftspec-webkit sync check failed; aborting");
-    process.exit(1);
-  }
   if (!runSyncAgents()) {
     console.error("distribute: sync-agents failed; aborting");
     process.exit(1);
@@ -954,12 +923,11 @@ for (const t of uninstallTargets) {
 
 if (checkOnly) {
   const bpOk = syncEmbeddedRiftspecBlueprints();
-  const wkOk = syncEmbeddedRiftspecWebkit();
   const agentsOk = runSyncAgents();
   const lintOk = runSteeringLint();
-  if (totalMutations > 0 || !lintOk || !bpOk || !wkOk || !agentsOk) {
+  if (totalMutations > 0 || !lintOk || !bpOk || !agentsOk) {
     console.log(
-      `\ncheck: ${totalMutations} file(s) out of sync${!lintOk ? " (and steering-lint failed)" : ""}${!bpOk ? " (and riftspec-blueprints out of sync)" : ""}${!wkOk ? " (and riftspec-webkit out of sync)" : ""}${!agentsOk ? " (and agents/<app>/ out of sync)" : ""}`
+      `\ncheck: ${totalMutations} file(s) out of sync${!lintOk ? " (and steering-lint failed)" : ""}${!bpOk ? " (and riftspec-blueprints out of sync)" : ""}${!agentsOk ? " (and agents/<app>/ out of sync)" : ""}`
     );
     process.exitCode = 1;
   } else {
