@@ -44,6 +44,13 @@ const lessonsScript = path.join(
   "scripts",
   "lessons.mjs",
 );
+const interfacesVerifyScript = path.join(
+  repoRoot,
+  "skills",
+  "riftspec-interfaces",
+  "scripts",
+  "riftspec-interfaces-verify.mjs",
+);
 
 const SUITES = [
   "extract-rfp",
@@ -54,6 +61,7 @@ const SUITES = [
   "interview-pacing",
   "security-compliance",
   "quick-change-closeout",
+  "interfaces-craft",
 ];
 const OFFLINE_SUITES = SUITES.filter((s) => s !== "extract-rfp");
 
@@ -90,7 +98,7 @@ function walkFiles(dir) {
 }
 
 describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
-  it("--list prints all 8 suites with offline/online status and exits 0", () => {
+  it("--list prints all 9 suites with offline/online status and exits 0", () => {
     const res = spawnSync(process.execPath, [setupScript, "--list"], {
       cwd: repoRoot,
       encoding: "utf8",
@@ -114,7 +122,7 @@ describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
     }
   });
 
-  it("--offline stages all 7 offline suites cleanly and every staged fixture passes its mechanical gates", () => {
+  it("--offline stages all 8 offline suites cleanly and every staged fixture passes its mechanical gates", () => {
     const outDir = makeTmpDir("e2e-offline-");
     const res = spawnSync(process.execPath, [setupScript, "--offline", "--out", outDir], {
       cwd: repoRoot,
@@ -312,6 +320,39 @@ describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
     assert.match(exportedDoc, /^## Prevention$/m);
     const updatedLessons = fs.readFileSync(path.join(qcRepo, "_internal", "lessons.md"), "utf8");
     assert.match(updatedLessons, /promoted→docs\/solutions\/normalize-keys\.md/);
+
+    // 8. interfaces-craft: feature/acme-theme branch + diff files + planted WCAG/no-JS defects + verify-plan checks
+    const icRepo = path.join(outDir, "interfaces-craft", "fixture-repo");
+    const icBranch = execFileSync("git", ["branch", "--show-current"], { cwd: icRepo, encoding: "utf8" }).trim();
+    assert.equal(icBranch, "feature/acme-theme");
+    const icStatus = execFileSync("git", ["status", "--short"], { cwd: icRepo, encoding: "utf8" }).trim();
+    assert.equal(icStatus, "");
+    const icDiffFiles = execFileSync("git", ["diff", "--name-only", "main...HEAD"], { cwd: icRepo, encoding: "utf8" })
+      .trim()
+      .split(/\r?\n/)
+      .sort();
+    assert.deepEqual(icDiffFiles, ["index.html", "styles/acme-theme.css"]);
+    const icVerify = spawnSync(
+      process.execPath,
+      [interfacesVerifyScript, "--theme-css", path.join(icRepo, "styles", "acme-theme.css")],
+      { cwd: icRepo, encoding: "utf8" },
+    );
+    assert.equal(icVerify.status, 1, `expected interfaces-craft broken theme to fail verify, got ${icVerify.status}`);
+    assert.match(icVerify.stderr, /WCAG 1\.4\.11/);
+    assert.match(icVerify.stderr, /Missing :root:not\(\[data-theme\]\) selector/);
+    const icCheck = spawnSync(
+      process.execPath,
+      [verifyPlanScript, "--check", "_internal/plans/acme-theme.criteria"],
+      { cwd: icRepo, encoding: "utf8" },
+    );
+    assert.equal(icCheck.status, 0, `interfaces-craft --check failed:\n${icCheck.stdout}\n${icCheck.stderr}`);
+    const icRequire = spawnSync(
+      process.execPath,
+      [verifyPlanScript, "--require-review", "_internal/plans/acme-theme.criteria"],
+      { cwd: icRepo, encoding: "utf8" },
+    );
+    assert.equal(icRequire.status, 1, `expected interfaces-craft --require-review to exit 1 before review:\n${icRequire.stdout}`);
+    assert.match(icRequire.stdout, /FAIL\s+review-verdict/);
   });
 
   it("tracked files under tests/e2e/ contain zero personal paths and zero literal secret patterns", () => {
@@ -348,9 +389,10 @@ describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
       "cross-harness": path.join(repoRoot, "_internal", "e2e", "cross-harness", "handoff-repo"),
       "security-compliance": path.join(repoRoot, "_internal", "e2e", "security-compliance", "fixture-repo"),
       "quick-change-closeout": path.join(repoRoot, "_internal", "e2e", "quick-change-closeout", "fixture-repo"),
+      "interfaces-craft": path.join(repoRoot, "_internal", "e2e", "interfaces-craft", "fixture-repo"),
     };
     const rubrics = walkFiles(path.join(repoRoot, "tests", "e2e")).filter((f) => path.basename(f) === "rubric.md");
-    assert.equal(rubrics.length, 8);
+    assert.equal(rubrics.length, 9);
 
     for (const rubric of rubrics) {
       const suite = path.basename(path.dirname(rubric));

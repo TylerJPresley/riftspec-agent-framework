@@ -36,7 +36,8 @@ Rules and execution commands for AI agents live in [AGENTS.md](AGENTS.md). What 
 | `cross-harness` | Offline | `_internal/handoff.md` conventions, `verify-plan.mjs`, standalone `riftspec-blueprints` `SKILL.md` | [tests/e2e/cross-harness/rubric.md](tests/e2e/cross-harness/rubric.md) |
 | `interview-pacing` | Offline | Ring 1 communication/decision rules, `stage-1-discovery.md`, `discovery-round-template.md`, `riftspec-architect` | [tests/e2e/interview-pacing/rubric.md](tests/e2e/interview-pacing/rubric.md) |
 | `security-compliance` | Offline | `audit.mjs`, `security-and-audit.md`, `verify-plan.mjs` (`--require-security`/`Compliance: required`), security/compliance reviewers | [tests/e2e/security-compliance/rubric.md](tests/e2e/security-compliance/rubric.md) |
-| `quick-change-closeout` | Offline | `Quick Change` rules, `test-diff.mjs`, `riftspec-documenter`, `stage-5-closeout.md`, `lessons.mjs` | [tests/e2e/quick-change-closeout/rubric.md](tests/e2e/quick-change-closeout/rubric.md) |
+| `quick-change-closeout` | Offline | `Quick Change` rules, `testing-and-debugging.md`, `test-diff.mjs`, `riftspec-documenter`, `stage-5-closeout.md`, `lessons.mjs` | [tests/e2e/quick-change-closeout/rubric.md](tests/e2e/quick-change-closeout/rubric.md) |
+| `interfaces-craft` | Offline | `riftspec-interfaces` (`SKILL.md`, `obsidian-daisyui-theme.css`, `riftspec-interfaces-verify.mjs`) or UI implementer/reviewer pairing | [tests/e2e/interfaces-craft/rubric.md](tests/e2e/interfaces-craft/rubric.md) |
 
 ## Verification Checklist
 

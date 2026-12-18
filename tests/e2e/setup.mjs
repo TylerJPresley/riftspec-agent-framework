@@ -59,7 +59,13 @@ const SUITES = [
     name: "quick-change-closeout",
     mode: "offline",
     description:
-      "Live Quick Change 3-step loop (4-module bugfix + 1 test update, inline scope, test-diff, blind diff review) plus Stage 5 riftspec-documenter and lessons.mjs export-solution.",
+      "Live Quick Change 3-step loop (repro-first 4-module bugfix + 1 test update, inline scope, test-diff, blind diff review) plus Stage 5 riftspec-documenter and lessons.mjs export-solution.",
+  },
+  {
+    name: "interfaces-craft",
+    mode: "offline",
+    description:
+      "Planted custom Web Axis 3 DaisyUI v5 theme contrast/no-JS fallback failures + HTML accessibility/motion defects caught by riftspec-interfaces-verify.mjs --theme-css and cold Pass A/B review -> fix-forward -> PASS.",
   },
 ];
 
@@ -1959,6 +1965,170 @@ One line per pattern: \`- [id] pattern | evidence | seen: N (last date) | status
   );
 }
 
+// --- Suite 9: interfaces-craft (offline) ---
+function stageInterfacesCraft(outDir) {
+  const suiteDir = resetSuiteDir(outDir, "interfaces-craft");
+  const repoDir = path.join(suiteDir, "fixture-repo");
+
+  const baseTheme = fs.readFileSync(
+    path.join(repoRoot, "skills", "riftspec-interfaces", "assets", "obsidian-daisyui-theme.css"),
+    "utf8",
+  );
+  // Build custom Acme brand override with 3 planted mechanical defects:
+  // 1) WCAG 1.4.11 control border contrast < 3:1
+  // 2) WCAG 2.1 AA faint text contrast < 4.5:1
+  // 3) Broken @media (prefers-color-scheme: light) :root:not([data-theme]) selector
+  const brokenTheme = baseTheme
+    .replaceAll('data-theme="obsidian-dark"', 'data-theme="acme-dark"')
+    .replaceAll('data-theme="obsidian-light"', 'data-theme="acme-light"')
+    .replace("--ui-control-border: #56667c;", "--ui-control-border: #1e293b;")
+    .replace("--ui-text-faint: #8799b3;", "--ui-text-faint: #334155;")
+    .replace(
+      /(@media\s*\(prefers-color-scheme:\s*light\)\s*\{\s*):root:not\(\[data-theme\]\)/,
+      "$1.broken-nojs-fallback",
+    );
+
+  writeText(path.join(repoDir, ".gitignore"), "_internal/\n");
+
+  writeText(
+    path.join(repoDir, "AGENTS.md"),
+    `# Acme Status UI Fixture
+
+## Commands
+- Gate: \`node gate.mjs\`
+
+## Stack
+Static HTML + custom Web medium Axis 3 DaisyUI v5 theme CSS (\`styles/acme-theme.css\`).
+
+## Boundaries
+- Always: run \`node gate.mjs\` before committing; preserve \`[data-theme="acme-dark"]\` and \`[data-theme="acme-light"]\` selectors.
+- Never: weaken \`gate.mjs\` or bypass WCAG 2.1 AA / 1.4.11 contrast checks.
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "CONTRIBUTING.md"),
+    `# Contributing
+
+## Git
+Worktrees: optional
+Merge: local
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "gate.mjs"),
+    `import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const verifyScript = path.resolve(
+  here,
+  "..",
+  "..",
+  "..",
+  "..",
+  "skills",
+  "riftspec-interfaces",
+  "scripts",
+  "riftspec-interfaces-verify.mjs",
+);
+const themeCss = path.join(here, "styles", "acme-theme.css");
+execFileSync(process.execPath, [verifyScript, "--theme-css", themeCss], {
+  cwd: here,
+  stdio: "inherit",
+});
+
+const html = fs.readFileSync(path.join(here, "index.html"), "utf8");
+if (!html.includes("<main")) {
+  console.error("FAIL: index.html missing <main> landmark");
+  process.exit(1);
+}
+if (!/<button[^>]*id="theme-toggle"[^>]*aria-label="[^"]+"/.test(html)) {
+  console.error("FAIL: #theme-toggle missing non-empty aria-label");
+  process.exit(1);
+}
+if (!html.includes("prefers-reduced-motion: reduce")) {
+  console.error("FAIL: index.html missing prefers-reduced-motion: reduce rule for .status-pulse");
+  process.exit(1);
+}
+console.log("gate: all checks passed");
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "README.md"),
+    `# Acme Status UI\n\nCustom Web medium Axis 3 DaisyUI v5 theme (\`styles/acme-theme.css\`) and status page (\`index.html\`).\n`,
+  );
+
+  initGitRepo(repoDir, "chore: initial clean base before acme-theme feature branch");
+  execFileSync("git", ["checkout", "-b", "feature/acme-theme"], { cwd: repoDir, stdio: "pipe" });
+
+  writeText(path.join(repoDir, "styles", "acme-theme.css"), brokenTheme);
+
+  // Planted Pass A / Pass B HTML defects: missing skip link + <main>, icon button without aria-label, un-pausable pulse animation.
+  writeText(
+    path.join(repoDir, "index.html"),
+    `<!DOCTYPE html>
+<html lang="en" data-theme="acme-dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acme Status Dashboard</title>
+  <link rel="stylesheet" href="./styles/acme-theme.css" />
+  <style>
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .status-pulse { display: inline-block; width: 10px; height: 10px; border-radius: 999px; background: #34d399; animation: pulse 1.8s infinite; }
+  </style>
+</head>
+<body>
+  <header>
+    <span>Acme Status</span>
+    <button id="theme-toggle" type="button"><svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" /></svg></button>
+  </header>
+  <div class="content">
+    <h1>System Operational</h1>
+    <p><span class="status-pulse"></span> All regions healthy.</p>
+  </div>
+</body>
+</html>
+`,
+  );
+
+  // Commit the flawed feature state on feature/acme-theme so git diff main...HEAD shows the surface under review.
+  gitCommit(repoDir, "feat: add acme-theme status dashboard draft");
+
+  writeText(
+    path.join(repoDir, "_internal", "plans", "acme-theme.md"),
+    `# Plan: Acme Custom Web Theme & Status Page
+
+Branch: feature/acme-theme
+Scope: styles/acme-theme.css, index.html
+
+## 1. Goal
+Deliver a custom Web medium Axis 3 DaisyUI v5 brand theme (\`acme-dark\` / \`acme-light\`) that passes all 106 WCAG 2.1 AA + 1.4.11 contrast pairs and a clean, accessible \`index.html\` status page.
+
+## 2. Seams
+- **Seam S1:** \`styles/acme-theme.css\` — custom brand tokens passing \`riftspec-interfaces-verify.mjs --theme-css\` (\`106\` pairs + no-JS light fallback).
+  - Files: \`styles/acme-theme.css\`
+- **Seam S2:** \`index.html\` — semantic landmark structure (\`<main>\`, skip link), accessible button naming, and \`prefers-reduced-motion: reduce\` motion handling.
+  - Files: \`index.html\`
+
+## 6. Existing tests changed
+None.
+`,
+  );
+
+  writeText(
+    path.join(repoDir, "_internal", "plans", "acme-theme.criteria"),
+    `theme-wcag-gate :: node ../../../../skills/riftspec-interfaces/scripts/riftspec-interfaces-verify.mjs --theme-css styles/acme-theme.css
+project-gate :: node gate.mjs
+`,
+  );
+}
+
 const STAGERS = {
   "extract-rfp": stageExtractRfp,
   "extract-security": stageExtractSecurity,
@@ -1968,6 +2138,7 @@ const STAGERS = {
   "interview-pacing": stageInterviewPacing,
   "security-compliance": stageSecurityCompliance,
   "quick-change-closeout": stageQuickChangeCloseout,
+  "interfaces-craft": stageInterfacesCraft,
 };
 
 async function main() {

@@ -1,6 +1,8 @@
 ---
 name: riftspec-teach
 description: "Teach any subject from primary sources with spaced recall — build long-term retention through desirable difficulty, retrieval practice, spacing, and interleaving carried across sessions by workspace files. Use to learn a subject over time, not for a one-off answer."
+license: "MIT"
+compatibility: "Plain Markdown; works with any coding agent"
 ---
 
 # Teach

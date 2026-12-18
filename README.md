@@ -2,14 +2,14 @@
 
 **AI agents:** start with [AGENTS.md](AGENTS.md) for commands, project map and rules.
 
-Version: `0.7.0` (Public Beta) · License: [MIT](LICENSE) · Website: <https://riftspec.com/agent-framework/> · Feedback: [GitHub Issues](https://github.com/TylerJPresley/riftspec-agent-framework/issues)
+Version: `0.8.0` (Public Beta) · License: [MIT](LICENSE) · Website: <https://riftspec.com/agent-framework/> · Feedback: [GitHub Issues](https://github.com/TylerJPresley/riftspec-agent-framework/issues)
 
 Harness-agnostic framework for AI coding agents—3-ring progressive context, living blueprints, specialist subagents, and deterministic verification gates.
 
 ## Table of Contents
 
 - [Why AI Coding Agents Drift—and How Riftspec Fixes It](#why-ai-coding-agents-driftand-how-riftspec-fixes-it)
-- [How It Works: The Five Pillars](#how-it-works-the-five-pillars)
+- [How It Works](#how-it-works)
   - [1. Three Rings of Exposure & Mandatory Read Gates](#1-three-rings-of-exposure--mandatory-read-gates)
   - [2. Spec-Driven Development with Riftspec Blueprints](#2-spec-driven-development-with-riftspec-blueprints)
   - [3. The Single Evidence-Gated Development Loop](#3-the-single-evidence-gated-development-loop)
@@ -20,7 +20,7 @@ Harness-agnostic framework for AI coding agents—3-ring progressive context, li
 - [Usage](#usage)
 - [Custom Policies & Team Governance](#custom-policies--team-governance)
 - [Core Documentation](#core-documentation)
-- [Four Core Pillars (+ Standalone Skills)](#four-core-pillars--standalone-skills)
+- [Six Focused Skills](#six-focused-skills)
 - [Quality Gate & Testing](#quality-gate--testing)
 - [Contributing](#contributing)
 - [License](#license)
@@ -49,7 +49,7 @@ Whether you are running a local model on your own hardware or switching between 
 
 ---
 
-## How It Works: The Five Pillars
+## How It Works
 
 ### 1. Three Rings of Exposure & Mandatory Read Gates
 
@@ -58,7 +58,7 @@ Models treat passive `"see docs/foo.md"` links as optional suggestions, yet stuf
 | Ring | Location | Exposure | Role |
 |------|----------|----------|------|
 | **Ring 1: Always-On Posture** | [`templates/AGENTS.md`](templates/AGENTS.md) | **100% (Every turn, ~3.4k tokens)** | Single source of truth for non-negotiable behavioral invariants, safety boundaries, and **Mandatory Read Gates** into Ring 3 (deployed as `steering/riftspec.md` for Kiro or a managed root block for every other harness). |
-| **Ring 2: Triggered Entry Points** | [`agents/prompts/*.md`](agents/prompts/) & [`skills/*/SKILL.md`](skills/) | **Descriptions at startup; body on demand** | 8 specialist subagent contracts (compiled per app into `agents/{kiro,pi,claude,qwen,opencode}`) and 6 consolidated, self-contained high-signal skills (4 core pillars + `riftspec-optimization-loop` & `riftspec-teach`; [Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)). |
+| **Ring 2: Triggered Entry Points** | [`agents/prompts/*.md`](agents/prompts/) & [`skills/*/SKILL.md`](skills/) | **Descriptions at startup; body on demand** | 8 specialist subagent contracts (compiled per app into `agents/{kiro,pi,claude,qwen,opencode}`) and 6 consolidated, self-contained high-signal skills (4 core delivery skills + `riftspec-optimization-loop` & `riftspec-teach`; [Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)). |
 | **Ring 3: Self-Contained Skill Docs & Scripts** | [`skills/*/references/`](skills/), [`assets/`](skills/), & [`scripts/*.mjs`](skills/) | **0% until read or executed** | Authoritative lifecycle methodology, domain engineering checklists, starter templates, and deterministic `.mjs` scripts bundled inside each owning skill. |
 
 ### 2. Spec-Driven Development with Riftspec Blueprints
@@ -283,21 +283,21 @@ Then run `node scripts/distribute.mjs --yes && node scripts/distribute.mjs --che
 - **[`skills/riftspec-engineering/SKILL.md`](skills/riftspec-engineering/SKILL.md)** — Language-agnostic engineering craft (`E1–E7` invariants, 7 Core domains including repro-first debugging and 9-point security checklist + `audit.mjs`, plus 5 lazy-loaded System Archetypes).
 - **[`skills/riftspec-lifecycle/assets/`](skills/riftspec-lifecycle/assets/)** & **[`skills/riftspec-lifecycle/references/`](skills/riftspec-lifecycle/references/)** — Starter templates (`AGENTS.template.md`, `CONTRIBUTING.template.md`, `README.template.md`, `gate.template.mjs`, `plan-template.md`, `handoff-template.md`, `discovery-round-template.md`, `ears-gwt.md`) and reference tables.
 
-## Four Core Pillars (+ Standalone Skills)
+## Six Focused Skills
 
-To avoid skill-routing degradation ([Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)), the framework consolidates into **4 focused software-delivery pillars** plus **2 standalone framework skills** (`6` skills total) — with `riftspec-blueprints` as the only standalone repository and `riftspec-interfaces`, `riftspec-engineering`, and `riftspec-lifecycle` living natively here:
+To avoid skill-routing degradation ([Assertion A5](skills/riftspec-lifecycle/references/vision.md#2-core-assertions-hard-won-lessons)), the framework consolidates into **4 core software-delivery skills** plus **2 standalone skills** (`6` skills total) — with `riftspec-blueprints` as the only standalone repository and `riftspec-interfaces`, `riftspec-engineering`, and `riftspec-lifecycle` living natively here:
 
 1. **[`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md)** *(embedded + standalone repo)* — Extract intent from existing artifacts, author, lint, export, publish, and build from 3-layer Riftspec Blueprints (`Vision`, `Structure`, `Detail`).
-2. **[`riftspec-interfaces`](skills/riftspec-interfaces/SKILL.md)** *(native pillar)* — Self-contained 3-axis interface design skill covering universal human-interface principles (`I1–I7` + 7 Core domains + cold technical & outside-visitor review), 4 platform adapters (`web`, `mobile`, `desktop`, `cli`), and an overrideable **Web medium (`web`)** Axis 3 default (Tailwind v4 + DaisyUI v5 stack + Obsidian dark/light skin, with `--theme-css` 106-pair WCAG 2.1 AA + 1.4.11 verification).
-3. **[`riftspec-engineering`](skills/riftspec-engineering/SKILL.md)** *(native pillar)* — Language-agnostic engineering, debugging, and security craft: `E1–E7` root assertions, 5-tier conflict precedence, 7 Core domains (Architecture/Boundaries, Correctness/Concurrency, Data/Expand-Contract Migrations, Security + `audit.mjs`, Testing + Repro-First Bug Diagnosis, Performance/Resilience/Backpressure, Observability/Delivery), and 5 lazy-loaded System Archetypes (`APIs/Services`, `Workers/Pipelines`, `Libraries/SDKs`, `Cloud/Ops`, `AI Backends`).
-4. **[`riftspec-lifecycle`](skills/riftspec-lifecycle/SKILL.md)** *(native pillar)* — Process & governance spine: 3-ring progressive context, 4 proportional lanes (`Spike`, `Small Work`, `Quick Change`, `Planned Work` + emergency hotfix/rollback fast-track), stages 1–5 + release cutover checklist, worktrees, scope locks, vertical TDD, `verify-plan` / `test-diff` / `push`, and cold adversarial review.
+2. **[`riftspec-interfaces`](skills/riftspec-interfaces/SKILL.md)** *(native)* — Self-contained 3-axis interface design skill covering universal human-interface principles (`I1–I7` + 7 Core domains + cold technical & outside-visitor review), 4 platform adapters (`web`, `mobile`, `desktop`, `cli`), and an overrideable **Web medium (`web`)** Axis 3 default (Tailwind v4 + DaisyUI v5 stack + Obsidian dark/light skin, with `--theme-css` 106-pair WCAG 2.1 AA + 1.4.11 verification).
+3. **[`riftspec-engineering`](skills/riftspec-engineering/SKILL.md)** *(native)* — Language-agnostic engineering, debugging, and security craft: `E1–E7` root assertions, 5-tier conflict precedence, 7 Core domains (Architecture/Boundaries, Correctness/Concurrency, Data/Expand-Contract Migrations, Security + `audit.mjs`, Testing + Repro-First Bug Diagnosis, Performance/Resilience/Backpressure, Observability/Delivery), and 5 lazy-loaded System Archetypes (`APIs/Services`, `Workers/Pipelines`, `Libraries/SDKs`, `Cloud/Ops`, `AI Backends`).
+4. **[`riftspec-lifecycle`](skills/riftspec-lifecycle/SKILL.md)** *(native)* — Process & governance spine: 3-ring progressive context, 4 proportional lanes (`Spike`, `Small Work`, `Quick Change`, `Planned Work` + emergency hotfix/rollback fast-track), stages 1–5 + release cutover checklist, worktrees, scope locks, vertical TDD, `verify-plan` / `test-diff` / `push`, and cold adversarial review.
 5. **[`riftspec-optimization-loop`](skills/riftspec-optimization-loop/SKILL.md)** *(standalone framework skill)* — Measure-change-verify loop for tuning a single frozen metric (latency, friction, tokens, evals) toward a target at minimum cost.
 6. **[`riftspec-teach`](skills/riftspec-teach/SKILL.md)** *(standalone framework skill)* — Long-term retention teaching workspace driven by primary sources and spaced retrieval practice.
 
 ### Engineering Coverage Tree (`skills/riftspec-engineering/`)
 
 ```text
-Riftspec Engineering (v0.1.0 — Language-Agnostic Invariants, MIT)
+Riftspec Engineering (Language-Agnostic Invariants, MIT)
 ├── 0. Entry & Precedence (SKILL.md · core/principles.md)
 │   └── Root Assertions (E1–E7) · 5-Tier Precedence (Security/Integrity > Spec > Archetype > Stack > Core) · Anti-Patterns
 ├── Axis 1 — Universal Engineering Core (references/core/)
@@ -321,7 +321,7 @@ Riftspec Engineering (v0.1.0 — Language-Agnostic Invariants, MIT)
 
 ```text
 Riftspec Lifecycle (Agent Process, Governance & Verification Spine)
-├── Philosophy & Structure              vision.md (A1–A7 Assertions, 3 Rings) · structure.md (Repo Anatomy, _internal/, Scripts) · 15 Starter Assets
+├── Philosophy & Structure              vision.md (A1–A7 Assertions, 3 Rings) · structure.md (Repo Anatomy, _internal/, Scripts) · 14 Starter Assets
 ├── Triage & Proportionality            lifecycle.md (Spike, Small Work, Quick Change, Planned Work, Hotfix/Rollback) · triage-labels.md · Backlog Hygiene
 ├── 5-Stage Planned Work Pipeline
 │   ├── Stage 1 · Discovery             stage-1-discovery.md (EXTRACT, Guided-Tour Rounds, questions.md, Competing Approaches)

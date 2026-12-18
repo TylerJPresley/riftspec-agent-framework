@@ -1,6 +1,8 @@
 ---
 name: riftspec-optimization-loop
 description: "Optimize a target metric via a measure-change-verify loop — run cheap mechanical checks on every change and agent runs once per batch, keeping only additions proven to help. Use when asked to optimize, iterate until clean, or reduce friction in a standard, skill, tool, or document."
+license: "MIT"
+compatibility: "Plain Markdown; works with any coding agent"
 ---
 
 # Optimization loop

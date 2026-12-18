@@ -1,6 +1,8 @@
 ---
 name: riftspec-lifecycle
-description: "Triage, plan, build test-first, and review project work — bootstrap project files (AGENTS.md, CONTRIBUTING.md, gate.mjs), run discovery rounds, plan features with pinned decisions and runnable criteria, execute test-first builds, run independent verification, and manage session handoffs or retrospectives."
+description: "Process and governance spine for project work — bootstrap project files (AGENTS.md, CONTRIBUTING.md, gate.mjs), triage lanes, run discovery rounds, author plans with pinned decisions and runnable criteria, gate test-first builds, run independent reviews, and manage session handoffs or retrospectives. Pair with riftspec-engineering for backend/debugging/security craft and riftspec-interfaces for human-facing UI or CLI craft."
+license: "MIT"
+compatibility: "Plain Markdown; lifecycle scripts in scripts/ need Node.js 20+"
 ---
 
 # Project Lifecycle & Development Framework
@@ -21,3 +23,4 @@ Load only the document and section required for the active stage (paths are rela
 | **Stage 4: Review (`riftspec-reviewer`, `riftspec-security-reviewer`, optional `riftspec-compliance-reviewer`)** | Read `references/stage-4-review.md` | `scripts/verify-plan.mjs --require-review <criteria-file>` (auto-runs `scripts/test-diff.mjs --plan`); write `<slug>.review.md` (`Reviewed Commit:` + `### Evidence Quality`) |
 | **Stage 5: Documentation (`riftspec-documenter`) & Feature Close-Out (`Merge: local \| pr-required`)** | Read `references/stage-5-closeout.md` | `scripts/worktree.mjs clean <slug>`, `scripts/push.mjs --dry-run`, `scripts/lessons.mjs export-solution` |
 | **Multi-Agent Delegation, Handoffs, Guard Hooks, Research Cache & Retro** | Read `references/roles-and-standing-rules.md` | `scripts/progress.mjs`, `scripts/hook-helper.mjs`, `scripts/research-index.mjs`, `scripts/lessons.mjs`; optional Kiro CLI diagnostics: `scripts/ctx.mjs`, `scripts/kiro-usage.mjs`, `scripts/usage-breakdown.mjs` |
+| **Tightening steering or skill prose** | Read `references/writing-rewrites.md` | `scripts/steering-lint.mjs` |

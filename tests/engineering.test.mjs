@@ -116,3 +116,22 @@ test('riftspec-engineering-verify catches personal path leaks and ignores inline
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('riftspec-engineering-verify rejects empty quoted description and ignores body YAML version snippets', () => {
+  const { tmp, dest } = cloneSkillToTmp();
+  try {
+    const skillMd = path.join(dest, 'SKILL.md');
+    fs.appendFileSync(skillMd, '\n```yaml\nmetadata:\n  version: "9.9.9"\n```\n', 'utf8');
+    const ver = runVerify(['--skill-root', dest, '--version']);
+    assert.equal(ver.status, 0);
+    assert.doesNotMatch(ver.stdout, /9\.9\.9/);
+
+    const raw = fs.readFileSync(skillMd, 'utf8');
+    fs.writeFileSync(skillMd, raw.replace(/^description:.*$/m, 'description: ""'), 'utf8');
+    const emptyDesc = runVerify(['--skill-root', dest]);
+    assert.equal(emptyDesc.status, 1);
+    assert.match(emptyDesc.stderr, /missing non-empty description/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

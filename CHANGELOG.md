@@ -2,12 +2,13 @@
 
 This changelog records releases of Riftspec Agent Framework. The `Version:` and `Embedded Riftspec Blueprints:` lines of `skills/riftspec-lifecycle/references/vision.md` are the single source of the framework version and its embedded `riftspec-blueprints` version, and the owner chooses release tags.
 
-## Unreleased
+## 0.8.0
 
-- Consolidated the framework around **4 focused pillars + 2 standalone skills (`6` skills total)** (`riftspec-blueprints` embedded + standalone repo; native `riftspec-interfaces`, `riftspec-engineering`, `riftspec-lifecycle`, plus standalone `riftspec-optimization-loop` and `riftspec-teach`):
-  - Added native **`riftspec-engineering`** (`v0.1.0`) covering language-agnostic invariants (`E1–E7`), 5-tier conflict precedence, 7 Core domains (Architecture/Boundaries, Correctness/Concurrency, Data/Expand-Contract Migrations, Security + `audit.mjs`, Testing + Repro-First Bug Diagnosis, Performance/Resilience, Observability/Delivery), 5 lazy-loaded System Archetypes, fail-closed `riftspec-engineering-verify.mjs`, and `tests/engineering.test.mjs`.
-  - Replaced `riftspec-webkit` with native **`riftspec-interfaces`** (`v0.1.0`): self-contained 3-axis MIT interface skill (Axis 1 universal 7-domain core + Pass A/Pass B review, Axis 2 `web`/`mobile`/`desktop`/`cli` adapters, Axis 3 `Web Medium (web)` overrideable Tailwind v4 + DaisyUI v5 + Obsidian default with `--theme-css` verification across 106 WCAG 2.1 AA + 1.4.11 contrast pairs, zero external pulls) and `tests/interfaces.test.mjs`.
+- Consolidated the framework around **4 core delivery skills + 2 standalone skills (`6` skills total)** (`riftspec-blueprints` embedded + standalone repo; native `riftspec-interfaces`, `riftspec-engineering`, `riftspec-lifecycle`, plus standalone `riftspec-optimization-loop` and `riftspec-teach`):
+  - Added native **`riftspec-engineering`** covering language-agnostic invariants (`E1–E7`), 5-tier conflict precedence, 7 Core domains (Architecture/Boundaries, Correctness/Concurrency, Data/Expand-Contract Migrations, Security + `audit.mjs`, Testing + Repro-First Bug Diagnosis, Performance/Resilience, Observability/Delivery), 5 lazy-loaded System Archetypes, fail-closed `riftspec-engineering-verify.mjs`, and `tests/engineering.test.mjs`.
+  - Replaced `riftspec-webkit` with native **`riftspec-interfaces`**: self-contained 3-axis MIT interface skill (Axis 1 universal 7-domain core + Pass A/Pass B review, Axis 2 `web`/`mobile`/`desktop`/`cli` adapters, Axis 3 `Web Medium (web)` overrideable Tailwind v4 + DaisyUI v5 + Obsidian default with `--theme-css` verification across 106 WCAG 2.1 AA + 1.4.11 contrast pairs, zero external pulls) and `tests/interfaces.test.mjs`.
   - Retired overlapping micro-skills `riftspec-diagnosing-bugs`, `riftspec-security-audit`, and `skills/riftspec-lifecycle/references/engineering-craft.md` (consolidated into `riftspec-engineering`), added Emergency Hotfix / Production Rollback fast-track and Release Cutover Checklist to `riftspec-lifecycle`, and dropped `hermes` from supported harnesses (`7` harnesses).
+  - Added offline E2E suite #9 (`interfaces-craft` — planted custom Web Axis 3 WCAG/no-JS fallback + HTML accessibility defects caught by `riftspec-interfaces-verify.mjs --theme-css` and cold Pass A/B review), paired `riftspec-implementer`/`riftspec-reviewer` with `riftspec-interfaces`, standardized frontmatter across all 6 skills, and hardened skill verifiers against empty descriptions and body YAML version leaks (`280` unit tests).
 
 ## 0.7.0
 

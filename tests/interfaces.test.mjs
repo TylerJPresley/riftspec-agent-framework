@@ -242,4 +242,24 @@ describe("riftspec-interfaces-verify.mjs", () => {
     assert.notEqual(failRes.status, 0);
     assert.match(failRes.stderr, /Missing :root:not\(\[data-theme\]\) selector/);
   });
+
+  it("rejects empty quoted description and ignores body YAML version snippets", () => {
+    const tmp = makeTempDir();
+    const copyDir = path.join(tmp, "riftspec-interfaces");
+    fs.cpSync(SKILL_DIR, copyDir, { recursive: true });
+    const skillMd = path.join(copyDir, "SKILL.md");
+
+    // Body YAML snippet with version: "9.9.9" must not hijack --version
+    fs.appendFileSync(skillMd, '\n```yaml\nmetadata:\n  version: "9.9.9"\n```\n', "utf8");
+    const ver = runVerify(["--skill-root", copyDir, "--version"]);
+    assert.equal(ver.status, 0);
+    assert.doesNotMatch(ver.stdout, /9\.9\.9/);
+
+    // Empty quoted description must fail frontmatter check
+    const raw = fs.readFileSync(skillMd, "utf8");
+    fs.writeFileSync(skillMd, raw.replace(/^description:.*$/m, 'description: ""'), "utf8");
+    const emptyDesc = runVerify(["--skill-root", copyDir]);
+    assert.equal(emptyDesc.status, 1);
+    assert.match(emptyDesc.stderr, /Invalid YAML frontmatter/);
+  });
 });

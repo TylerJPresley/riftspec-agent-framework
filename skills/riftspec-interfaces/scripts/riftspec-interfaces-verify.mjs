@@ -39,10 +39,28 @@ Exit codes:
 
 function readSkillVersion(rootDir) {
   const fp = path.join(rootDir, "SKILL.md");
-  if (!fs.existsSync(fp)) return "0.1.0";
-  const txt = fs.readFileSync(fp, "utf8");
-  const m = txt.match(/^\s+version:\s*["']?([^"'\r\n]+)["']?\s*$/m);
-  return m ? m[1].trim() : "0.1.0";
+  if (fs.existsSync(fp)) {
+    const fm = fs.readFileSync(fp, "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    const m = fm && fm[1].match(/^\s+version:\s*["']?([^"'\r\n]+)["']?\s*$/m);
+    if (m) return m[1].trim();
+  }
+  for (const base of [rootDir, path.resolve(__dirname, "..")]) {
+    const visionPath = path.resolve(base, "..", "riftspec-lifecycle", "references", "vision.md");
+    if (fs.existsSync(visionPath)) {
+      const m = fs.readFileSync(visionPath, "utf8").match(/^Version:\s*([^\r\n]+)/m);
+      if (m) return m[1].trim();
+    }
+    const pkgPath = path.resolve(base, "..", "..", "package.json");
+    if (fs.existsSync(pkgPath)) {
+      try {
+        const ver = JSON.parse(fs.readFileSync(pkgPath, "utf8")).version;
+        if (ver) return String(ver).trim();
+      } catch {
+        // ignore malformed package.json
+      }
+    }
+  }
+  return "unknown";
 }
 
 function usageFail(msg) {
@@ -191,7 +209,7 @@ if (jsFiles.length === 0) {
   }
 }
 
-// 2. Check SKILL.md frontmatter (name === dirname, description, metadata.version)
+// 2. Check SKILL.md frontmatter (name === dirname, description)
 const skillMd = path.join(SKILL_ROOT, "SKILL.md");
 let skillText = "";
 if (!fs.existsSync(skillMd)) {
@@ -200,15 +218,15 @@ if (!fs.existsSync(skillMd)) {
   skillText = fs.readFileSync(skillMd, "utf8");
   const fm = skillText.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const nameMatch = fm && fm[1].match(/^name:\s*["']?([^"'\r\n]+)["']?\s*$/m);
-  const descMatch = fm && fm[1].match(/^description:\s*\S+/m);
-  const verMatch = fm && fm[1].match(/^\s+version:\s*["']?([^"'\r\n]+)["']?\s*$/m);
+  const descMatch = fm && fm[1].match(/^description:\s*(.+)$/m);
+  const descVal = descMatch ? descMatch[1].trim().replace(/^["']|["']$/g, "").trim() : "";
   const folder = path.basename(SKILL_ROOT);
-  if (!fm || !nameMatch || !descMatch || !verMatch) {
-    fail("Invalid YAML frontmatter in SKILL.md (need name, description, metadata.version)");
+  if (!fm || !nameMatch || !descVal) {
+    fail("Invalid YAML frontmatter in SKILL.md (need non-empty name, description)");
   } else if (nameMatch[1].trim() !== folder) {
     fail(`Frontmatter name "${nameMatch[1].trim()}" does not match folder "${folder}"`);
   } else {
-    pass(`Frontmatter SKILL.md (${nameMatch[1].trim()} v${verMatch[1].trim()})`);
+    pass(`Frontmatter SKILL.md (${nameMatch[1].trim()})`);
   }
 }
 

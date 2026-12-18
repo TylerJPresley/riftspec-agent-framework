@@ -3,8 +3,6 @@ name: riftspec-engineering
 description: "Language-agnostic software engineering, debugging, and security discipline for AI coding agents: E1–E7 invariants, 5-tier conflict precedence, 7 universal core domains (architecture/boundaries, correctness/concurrency, data/migrations, security/audit.mjs, testing/debugging, performance/resilience, observability/delivery), and 5 lazy-loaded system archetypes (APIs/services, workers/pipelines, libraries/SDKs, cloud/ops, AI backends). Use when planning, building, debugging, or auditing backend, data, infra, library, or systems code; pair with riftspec-interfaces for human-facing Web/Mobile/Desktop/CLI craft and riftspec-optimization-loop for iterative metric tuning."
 license: "MIT"
 compatibility: "Plain Markdown; audit.mjs and riftspec-engineering-verify.mjs need Node.js 20+"
-metadata:
-  version: "0.1.0"
 ---
 
 # Riftspec Engineering

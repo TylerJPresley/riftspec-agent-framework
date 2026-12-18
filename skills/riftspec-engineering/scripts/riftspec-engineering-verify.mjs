@@ -22,12 +22,29 @@ const DEFAULT_SKILL_ROOT = path.resolve(__dirname, '..');
 function readSkillVersion(root) {
   try {
     const raw = fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8');
-    const m = raw.match(/^\s+version:\s*["']?([^"'\s]+)["']?\s*$/m);
+    const fm = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    const m = fm && fm[1].match(/^\s+version:\s*["']?([^"'\s]+)["']?\s*$/m);
     if (m) return m[1];
   } catch {
-    // Fall back when --skill-root points elsewhere or SKILL.md is missing
+    // Fall back to framework version
   }
-  return '0.1.0';
+  for (const base of [root, DEFAULT_SKILL_ROOT]) {
+    try {
+      const visionPath = path.resolve(base, '..', 'riftspec-lifecycle', 'references', 'vision.md');
+      const m = fs.readFileSync(visionPath, 'utf8').match(/^Version:\s*([^\r\n]+)/m);
+      if (m) return m[1].trim();
+    } catch {
+      // continue
+    }
+    try {
+      const pkgPath = path.resolve(base, '..', '..', 'package.json');
+      const ver = JSON.parse(fs.readFileSync(pkgPath, 'utf8')).version;
+      if (ver) return String(ver).trim();
+    } catch {
+      // continue
+    }
+  }
+  return 'unknown';
 }
 
 function printHelp(version) {
@@ -141,14 +158,13 @@ if (!fs.existsSync(skillMdPath)) {
     const body = fm[1];
     const nameMatch = body.match(/^name:\s*["']?([a-z0-9-]+)["']?\s*$/m);
     const descMatch = body.match(/^description:\s*(.+)$/m);
-    const verMatch = body.match(/^\s*version:\s*["']?([^"'\r\n]+)["']?\s*$/m);
+    const descVal = descMatch ? descMatch[1].trim().replace(/^["']|["']$/g, '').trim() : '';
     const dirName = path.basename(SKILL_ROOT);
     if (!nameMatch) fail('SKILL.md frontmatter missing name');
     else if (nameMatch[1] !== dirName) fail(`SKILL.md name (${nameMatch[1]}) !== dir (${dirName})`);
-    if (!descMatch) fail('SKILL.md frontmatter missing description');
-    if (!verMatch) fail('SKILL.md frontmatter missing metadata.version');
-    if (nameMatch && nameMatch[1] === dirName && descMatch && verMatch) {
-      pass(`Frontmatter SKILL.md (${nameMatch[1]} v${verMatch[1]})`);
+    if (!descVal) fail('SKILL.md frontmatter missing non-empty description');
+    if (nameMatch && nameMatch[1] === dirName && descVal) {
+      pass(`Frontmatter SKILL.md (${nameMatch[1]})`);
     }
   }
 }

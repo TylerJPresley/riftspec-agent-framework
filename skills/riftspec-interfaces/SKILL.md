@@ -3,8 +3,6 @@ name: riftspec-interfaces
 description: "Design, build, and audit human–product interfaces across Web, Mobile, Desktop, and CLI/TUI with a self-contained, zero-dependency 3-axis skill: Axis 1 universal human-interface core (7 domains covering intent/IA, operability/inputs, perception/motion, content/language, component contracts, task lifecycles, and cold technical + outside-visitor review), Axis 2 platform medium adapters (Web, Mobile, Desktop, CLI/TUI), and Axis 3 swappable medium implementation packs and brand skins (ships a verified Web medium default: Tailwind CSS v4 + DaisyUI v5 + Obsidian dark/light verified across 106 WCAG 2.1 AA + 1.4.11 contrast pairs, overrideable per project). Use when designing, building, redesigning, styling, or auditing any user-facing interface; not for pure backend internals or data pipelines."
 license: "MIT"
 compatibility: "Plain Markdown and CSS; verification script in scripts/ needs Node.js 20+"
-metadata:
-  version: "0.1.0"
 ---
 
 # Riftspec Interfaces

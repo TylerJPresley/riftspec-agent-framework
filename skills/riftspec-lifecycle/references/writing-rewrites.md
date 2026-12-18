@@ -70,6 +70,6 @@ Before:
 
 After:
 
-> The output contract is in `references/ecosystems.md`.
+> The output contract is in `references/core/audit-ecosystems.md`.
 
 A pointer keeps the always-loaded document small and loads the detail only when the task needs it.
