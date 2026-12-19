@@ -51,10 +51,10 @@ Internal visual and accessibility reviews routinely pass while **first-time visi
 
 Before a public launch or major redesign, run a **separate cold persona pass** (a fresh session, an outside model, or a real human who has not seen the build) using this rubric:
 
-1. **First-screen test (5 seconds):** Without scrolling or knowing the backstory, can a newcomer say what this product does, who it is for, and what to click/run first?
+1. **First-screen impact & 5-second test:** Without scrolling or knowing the backstory, does Viewport 1 command visual attention with an unmistakable focal stage (artwork/photography with contrast scrim, live workbench, or bold editorial composition—reject generic flat text-and-buttons hero dumps on Persuade/destination pages), and can a newcomer immediately say what this product does, who it is for, and what to click/run first?
 2. **Entry-point discovery:** Are the lightest, lowest-risk ways to try the product surfaced early, or is the visitor forced through heavy architecture/theory first?
 3. **Skepticism & verifiable proof:** Does the interface show concrete, inspectable evidence (real output, worked examples, honest trade-offs / "when to skip") instead of generic claims?
-4. **Density & pacing:** Where does the screen feel like an exhausting wall of text, stacked code blocks, or cramped controls—and what can be reordered, collapsed, or cut?
+4. **Density, proportion & visual rhythm:** Check rendered views (not just source code) for unmistakable surface separation in both dark and light modes, clear section transitions beyond font size alone, proportional desktop vs. touch control sizing, balanced divider spacing, and structured scannable formatting—flag anything cramped, bloated, or visually flat.
 5. **Default posture:** Do interactive pickers, forms, and commands default to the safest, most common starting path rather than the heaviest advanced mode?
 
 Triage every outside finding explicitly: **Apply now**, **Defer**, or **Reject with reason**—never rubber-stamp outside feedback that weakens an accessibility floor or core product invariant.

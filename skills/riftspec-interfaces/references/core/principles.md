@@ -34,7 +34,8 @@ When two guidelines disagree, apply the higher tier without compromise:
 
 Reject these default AI interface habits across every medium:
 - **Template reflex:** Defaulting to a split hero + three equal SaaS cards on Web, a crowded bottom tab bar on Mobile, or an unstructured wall of text in CLI output without earning the layout from the user's task.
-- **Boxed-everything clutter:** Putting borders and drop shadows around every paragraph instead of using proximity, alignment, and whitespace first.
+- **Boxed-everything clutter & washed-out surfaces:** Putting heavy borders around every paragraph instead of using proximity and alignment—or letting light-mode cards, panels, and backgrounds blend into one undifferentiated flat tone.
+- **One-size-fits-all sizing & bare hierarchy:** Inflating compact fine-pointer controls to touch-target sizes across desktop cards, or expecting raw heading font size alone to carry section boundaries.
 - **Silent guessing on ambiguity:** Inventing auth rules, billing limits, destructive defaults, or permissions instead of surfacing unknowns to the Owner.
 - **Decorative motion & status spam:** Unpausable ambient loops (`> 5s`), unprompted scroll-fade reveals on body sections, or emoji/Unicode glyphs standing in for real icons or status labels.
 - **Self-graded shipping:** Declaring an interface "polished" from reading HTML/CSS/code without inspecting rendered viewports or running the medium's verification pack.

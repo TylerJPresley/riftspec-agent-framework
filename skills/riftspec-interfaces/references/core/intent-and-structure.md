@@ -8,7 +8,7 @@ Grounded in Garrett's 5 Planes (*Strategy → Scope → Structure → Skeleton �
 
 Match layout ambition and density to what the human came to do:
 
-- **Persuade** *(landing pages, onboarding, product intros)*: The user decides and acts. Open with a plain-English hook, one unmistakable primary action, and a **concrete demonstration of what only this product proves** within the first 3 seconds. Keep internal jargon, flag matrices, and dense edge-case tables off the opening screen.
+- **Persuade** *(landing pages, destination guides, onboarding, product intros)*: The user decides and acts. Command Viewport 1 with a bold, eye-catching focal stage (full-bleed scenic or editorial artwork/photography under a directional contrast scrim, a live interactive demonstration, or dramatic display typography paired with a real visual anchor), a tight plain-English hook, and one unmistakable primary action—never ship a flat `<h1> + <p> + 2 buttons` text dump on a bare canvas. Keep internal jargon, flag matrices, and dense edge-case tables off the opening screen.
 - **Read** *(documentation, specs, guides, `--help` reference)*: The user seeks fast, accurate comprehension. Lead with stable heading hierarchy, scannable progression, real artifacts/examples, and predictable local navigation.
 - **Operate** *(apps, dashboards, workstation tools, interactive CLIs)*: The user completes recurring work. Open directly on the workspace or live status with predictable density, keyboard/accelerator efficiency, and honest loading/empty/error states—never bury core actions behind promotional banners or nested menus.
 
@@ -32,6 +32,7 @@ Before sketching screens or commands, answer four plain questions:
 ## 3. Information Architecture & Cognitive Load
 
 - **3-second squint test:** Blur your eyes on any screen—can you immediately spot the #1 focal point, #2 support, and reading/action order? When every element shares the same size, weight, and border, hierarchy has failed.
+- **Section boundaries beyond font size:** Establish clear transitions between major sections using deliberate structural anchors (a semantic kicker/marker, a full-width divider, or an alternating surface band) rather than relying on heading font size alone.
 - **Proximity before containers:** Group related controls tightly and separate distinct groups with whitespace before adding borders, boxes, or nested panels. Never nest cards inside cards.
 - **Give every fact one home:** Never repeat a heading verbatim in the sentence below it or duplicate the same settings panel across multiple routes.
 - **Recognition over recall:** Keep current scope, active filters, selected items, and primary options visible in context rather than forcing the user to remember state from a prior screen or command.

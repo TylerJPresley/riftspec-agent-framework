@@ -15,8 +15,8 @@ Grounded in WCAG 2.2 (*Operable* + *Understandable* auth criteria), ISO 9241-110
 
 ## 2. Target Sizing & Physical Ergonomics
 
-- **Touch / primary pointer floor:** Make touch targets at least **`44×44px`** (`44pt` iOS / `48dp` Android) with clear spacing so adjacent destructive and safe actions cannot be fat-fingered.
-- **Dense desktop minimum (WCAG 2.2 SC 2.5.8):** Never drop interactive target size below **`24×24px`** (or equivalent spacing clearance) even in compact toolbars and tables.
+- **Touch / coarse-pointer floor:** Make touch and mobile targets at least **`44×44px`** (`44pt` iOS / `48dp` Android) with clear spacing so adjacent destructive and safe actions cannot be fat-fingered.
+- **Fine-pointer desktop density (WCAG 2.2 SC 2.5.8):** Match control size to the active input modality rather than applying touch dimensions globally—keep dense desktop inline links, pills, and card actions compact and proportional while never dropping interactive target size below **`24×24px`** (or equivalent spacing clearance).
 - **Avoid accidental activation:** Separate destructive controls from primary submit/confirm buttons, and fire primary actions on pointer-up / release (or clean activation) so users can slide off a mis-tap to cancel.
 - **Respect device geometry:** Never trap primary actions under mobile browser bars, OS home indicators, notches, or virtual keyboards.
 

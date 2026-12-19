@@ -163,10 +163,14 @@ describe("riftspec-interfaces-verify.mjs", () => {
       path.join(SKILL_DIR, "assets", "obsidian-daisyui-theme.css"),
       "utf8"
     );
-    const drifted = orig
+    const renamed = orig
       .replaceAll('data-theme="obsidian-dark"', 'data-theme="acme-dark"')
-      .replaceAll('data-theme="obsidian-light"', 'data-theme="acme-light"')
-      .replace(/(@media\s*\(prefers-color-scheme:\s*light\)[\s\S]*?--color-base-100:\s*)#f8fafc;/, "$1#ffffff;");
+      .replaceAll('data-theme="obsidian-light"', 'data-theme="acme-light"');
+    const drifted = renamed.replace(
+      /(@media\s*\(prefers-color-scheme:\s*light\)[\s\S]*?--color-base-100:\s*)(#[0-9a-fA-F]{6});/,
+      (_m, prefix, hex) => `${prefix}${hex.toLowerCase() === "#ffffff" ? "#f0f4f8" : "#ffffff"};`
+    );
+    assert.notEqual(drifted, renamed, "Expected light fallback --color-base-100 mutation to match");
     const badPath = path.join(tmp, "acme-drift.css");
     fs.writeFileSync(badPath, drifted, "utf8");
 

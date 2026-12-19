@@ -20,11 +20,11 @@ Every text pair across all 6 dark and 6 light surfaces (`base-100`, `base-200`, 
   - Muted & faint text: `#94a3b8` (`--ui-text-muted`) · `#8799b3` (`--ui-text-faint`, `>= 5.04:1` on every dark surface including `base-300`)
 - **Split-complementary semantic accents (foreground-content on semantic-fill, focal points & signals only):**
   - Primary / info (Sky Cyan `198°`): `#06131f` on `#38bdf8` (dark, `8.75:1`) · `#ffffff` on `#075985` (light, `7.56:1`)
-  - Secondary / warning (Warm Amber `38°`, `160°` opposite cyan): `#1c1002` on `#f59e0b` (dark, `8.70:1`) · `#ffffff` on `#92400e` (light, `7.09:1`)
-  - Accent (Cool Teal `173°`, bridges primary & success): `#042220` on `#2dd4bf` (dark, `8.99:1`) · `#ffffff` on `#0f766e` (light, `5.47:1`)
+  - Secondary / warning (Warm Amber `38°`, `160°` opposite cyan): `#1c1002` on `#f59e0b` (dark, `8.70:1`) · `#ffffff` on `#8a3a0b` (light)
+  - Accent (Cool Teal `173°`, bridges primary & success): `#042220` on `#2dd4bf` (dark, `8.99:1`) · `#ffffff` on `#0d6b63` (light)
   - Success (Emerald `158°`): `#052017` on `#34d399` (dark, `8.91:1`) · `#ffffff` on `#065f46` (light, `7.68:1`)
   - Error (Coral / Crimson `0°`): `#240707` on `#f87171` (dark, `6.85:1`) · `#ffffff` on `#b91c1c` (light, `6.47:1`)
-- **Light mode parity (`obsidian-light`):** `#f8fafc` canvas, `#ffffff` elevated surfaces, `#f1f5f9` recessed wells, `#dbe3ee` / `#bcc8d8` structural & button hairlines, `#7e8ea4` form-field & dialog borders (`3.01–3.34:1`), `#475569` muted text, `#4f5d73` faint text (`>= 5.16:1` on every light surface including `base-300`). Keep `<meta name="theme-color">` synced to `#0a0e14` (dark) / `#f8fafc` (light).
+- **Light mode parity (`obsidian-light`):** `#ffffff` crisp white page canvas, `#f1f5f9` cool-slate cards/surfaces, alternating `#ffffff` ↔ `#f1f5f9` section rhythm on `.ui-editorial-main` (odd sections invert to `#f1f5f9` canvas with elevated `#ffffff` cards + `--ui-surface-shadow`; `.ui-action-band` callout bands use glacier sky `#e5f1fc` with crisp sky hairlines and elevated `#ffffff` cards; bold architectural/scenic dark heroes keep `data-theme="obsidian-dark"` scoped directly onto their `<section>` so dark components stay crisp against the bright light body), `#e6edf5` recessed code wells, `#dfe7f2` default light hero ground, `#dce4ef` / `#a3b3c6` structural & button hairlines, `#697b93` form-field & dialog borders (`>= 3:1` WCAG 1.4.11 across all light surfaces), `#3d4d63` muted text, `#46556b` faint text (`>= 4.5:1` on every light surface including `base-300`). Keep `<meta name="theme-color">` synced to `#0a0e14` (dark) / `#ffffff` (light).
 
 ---
 
@@ -39,6 +39,7 @@ Every text pair across all 6 dark and 6 light surfaces (`base-100`, `base-200`, 
   - `.ui-h4`: `1rem`, weight `600`, line-height `1.4`.
   - `.ui-prose`: `1rem`, line-height `1.65`, `max-width: 65ch`.
   - `.ui-caption`: `0.8125rem`, line-height `1.5`, `--ui-text-faint`.
+  - `.ui-section-head` + `.ui-section-kicker`: pair major page sections with a sentence-case semantic accent kicker (dot + mono label, never tracked-out ALL-CAPS), `.ui-h2` title, concise lead, and a full-width bottom hairline (`border-bottom: 1px solid var(--ui-divider)`) so sections never rely on font size alone.
 - **Opt-in editorial hairlines:** Apply `.ui-editorial-main` on marketing/docs `<main>` (or `.ui-section-divided` on individual sections) so hairline dividers stay off Operate-mode app canvases. Never stack double horizontal rules between sections, `.ui-action-band`, or `<footer>`.
 - **Intentional surface bands:** Keep main sections on `base-100`; reserve `.ui-action-band` exclusively for functional install/action zones.
 
@@ -48,7 +49,7 @@ Every text pair across all 6 dark and 6 light surfaces (`base-100`, `base-200`, 
 
 Never introduce any of the following into an Obsidian-themed interface:
 - Graph-paper grid lines, dot-matrix backdrops, or `+ +` corner crosshairs behind heroes or headers.
-- Hero KPI stat bars or 2×2 metric grids stacked under hero CTAs.
+- Cluttered 2×2 SaaS KPI metric grids or vanity stat cards stacked under hero CTAs (a single calm, frosted highlight/metadata strip anchored at the base of a full-bleed scenic hero is fine).
 - Spreadsheet-style vertical + horizontal gridlines boxing editorial prose into rigid cells.
 - Tracked-out ALL-CAPS eyebrow labels above every section heading, or trailing `→` spam on every button/link.
 - Purple/indigo SaaS default gradients (`indigo-500` → `purple-600`).
