@@ -2,7 +2,7 @@
 
 **AI agents:** start with [AGENTS.md](AGENTS.md) for commands, project map and rules.
 
-Version: `0.8.0` (Public Beta) · License: [MIT](LICENSE) · Website: <https://riftspec.com/agent-framework/> · Feedback: [GitHub Issues](https://github.com/TylerJPresley/riftspec-agent-framework/issues)
+Version: `0.8.1` (Public Beta) · License: [MIT](LICENSE) · Website: <https://riftspec.com/agent-framework/> · Feedback: [GitHub Issues](https://github.com/TylerJPresley/riftspec-agent-framework/issues)
 
 Harness-agnostic framework for AI coding agents—3-ring progressive context, living blueprints, specialist subagents, and deterministic verification gates.
 

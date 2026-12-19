@@ -2,6 +2,16 @@
 
 This changelog records releases of Riftspec Agent Framework. The `Version:` and `Embedded Riftspec Blueprints:` lines of `skills/riftspec-lifecycle/references/vision.md` are the single source of the framework version and its embedded `riftspec-blueprints` version, and the owner chooses release tags.
 
+## 0.8.1
+
+- **CLI Onboarding & Distribution (`scripts/distribute.mjs`, `tests/distribute.test.mjs`, `README.md`):**
+  - Added early non-mutating `--help`/`-h`, `--version`/`-v`, and `--uninstall` flags (preventing non-TTY `--help` runs from writing to disk).
+  - Made `--dry-run` strictly non-interactive and enabled automatic first-run detection across all `7` built-in harnesses (`kiro`, `pi` including `~/.pi`, `claude`, `qwen`, `gemini`, `codex`, `opencode`) while keeping `agents-global` opt-in.
+  - Added post-install next-step starter prompts, brought a 2-command `## Quickstart` to the top of `README.md`, aligned `5 triage lanes` copy, and added 4 `os.tmpdir()` onboarding unit tests (`284` total unit tests).
+- **Interface Craft & Visual Discipline (`skills/riftspec-interfaces/`, `skills/riftspec-lifecycle/`):**
+  - Upgraded `obsidian-light` to a crisp `#ffffff` canvas + `#f1f5f9` cool-slate cards + alternating white/grey section rhythm + `#e5f1fc` glacier-sky `.ui-action-band` (`106/106` WCAG 2.1 AA + 1.4.11 verified pairs).
+  - Codified bold hero stages with matched surface/component polarity, content-rail-anchored ultrawide hero media, section transitions beyond font size, compact desktop vs. `44px` touch controls, optical `line-height: 1` centering on monospace pills/badges, boundary-aware seam spacing, desktop CTA row wrapping (`1024px–1440px`), direct conversion-target checks on `Persuade` pages, and local-preview-before-push discipline for follow-up visual iterations.
+
 ## 0.8.0
 
 - Consolidated the framework around **4 core delivery skills + 2 standalone skills (`6` skills total)** (`riftspec-blueprints` embedded + standalone repo; native `riftspec-interfaces`, `riftspec-engineering`, `riftspec-lifecycle`, plus standalone `riftspec-optimization-loop` and `riftspec-teach`):

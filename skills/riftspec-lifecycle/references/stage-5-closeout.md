@@ -25,7 +25,7 @@ Honor the project overrides declared under `## Git` in `CONTRIBUTING.md`:
 - **Worktrees:** `recommended` (default for Planned Work, sibling `../<repo>-wt-<slug>`), `required` (every Planned Work feature must run in its own worktree), or `off`.
 - **Merge mode:** `local` (default solo flow: squash-merge `feature/<slug>` into the base/integration branch — `dev/<engineer>` under gitflow, or `main` under trunk-only) or `pr-required` (human-in-the-loop PR approval: push `feature/<slug>`, open a PR with plan outcome + verification + review/compliance verdicts + AI disclosure, and **stop**—agents never merge locally or run `gh pr merge`).
 
-Standing git limits: never commit directly to `main` or `develop` without explicit Owner command, never create git tags (tagging is the Owner's alone), and never rewrite pushed history (fix forward with a new commit).
+Standing git limits: never commit directly to `main` or `develop` without explicit Owner command, never create git tags (tagging is the Owner's alone), never rewrite pushed history (fix forward with a new commit), and never carry a prior push approval forward to follow-up visual or layout tweaks—every visual iteration returns to local preview until explicitly approved again.
 
 ---
 
