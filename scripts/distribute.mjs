@@ -49,12 +49,69 @@ const argsAll = (n) => {
 const here = path.dirname(new URL(import.meta.url).pathname);
 const source = path.resolve(arg("--source", path.dirname(here)));
 const home = path.resolve(arg("--home", os.homedir()));
+const helpFlag = flag("--help") || flag("-h");
+const versionFlag = flag("--version") || flag("-v");
 const dryRun = flag("--dry-run");
 const checkOnly = flag("--check");
 const yesFlag = flag("--yes") || flag("-y");
 const targetsFlag = arg("--targets", null);
 const addSpecs = argsAll("--add");
-const removeSpecs = argsAll("--remove");
+const removeSpecs = [...argsAll("--remove"), ...argsAll("--uninstall")];
+
+function getSourceVersion() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(source, "package.json"), "utf8")).version || "0.1.0";
+  } catch {
+    return "0.1.0";
+  }
+}
+
+function printHelp() {
+  const version = getSourceVersion();
+  console.log(`Riftspec Agent Framework — distribute.mjs (v${version})
+
+Deploy Riftspec rules, specialist subagents, skills, and hooks into each
+supported AI coding harness in its native layout.
+
+Usage:
+  node scripts/distribute.mjs [options]
+
+Options:
+  --yes, -y                       Deploy non-interactively using detected or saved targets
+  --dry-run                       Preview planned changes non-interactively (zero file writes)
+  --check                         Verify deployed harnesses match manifest and pass lint
+  --targets <list>                Comma-separated targets (kiro,pi,claude,qwen,gemini,codex,opencode,agents-global)
+  --add <dir>[:<layout>]          Add and deploy to a custom directory (repeatable)
+  --remove, --uninstall <target>  Uninstall Riftspec files from a target name or directory (repeatable)
+  --source <dir>                  Override framework repository root
+  --home <dir>                    Override home directory (defaults to os.homedir())
+  --version, -v                   Print framework version and exit
+  --help, -h                      Show this help message and exit
+
+Supported targets (auto-detected on first run when installed):
+  kiro (~/.kiro), pi (~/.pi/agent), claude (~/.claude), qwen (~/.qwen),
+  gemini (~/.gemini), codex (~/.codex), opencode (~/.config/opencode),
+  agents-global (~/.agents, optional shared store)
+
+Examples:
+  node scripts/distribute.mjs                         # Interactive target checklist
+  node scripts/distribute.mjs --dry-run               # Non-interactive preview of detected targets
+  node scripts/distribute.mjs --yes                   # Non-interactive deploy
+  node scripts/distribute.mjs --yes --targets claude,gemini
+  node scripts/distribute.mjs --check                 # Verify zero drift
+  node scripts/distribute.mjs --add ~/.config/my-agent
+  node scripts/distribute.mjs --uninstall codex`);
+}
+
+if (helpFlag) {
+  printHelp();
+  process.exit(0);
+}
+
+if (versionFlag) {
+  console.log(getSourceVersion());
+  process.exit(0);
+}
 
 const shaBuf = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 const shaFile = (p) => shaBuf(fs.readFileSync(p));
@@ -72,14 +129,6 @@ function prettyPath(absPath) {
     return `~/${rel.split(path.sep).join("/")}`;
   }
   return absPath.split(path.sep).join("/");
-}
-
-function getSourceVersion() {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(source, "package.json"), "utf8")).version || "0.1.0";
-  } catch {
-    return "0.1.0";
-  }
 }
 
 function getSourceEmbeddedMeta() {
@@ -438,12 +487,12 @@ function parseAddSpec(spec) {
 
 const commonTargets = [
   { name: "kiro", root: path.join(home, ".kiro"), ...layoutSpec("kiro"), defaultSelected: true },
-  { name: "pi", root: path.join(home, ".pi", "agent"), ...layoutSpec("pi"), defaultSelected: true },
+  { name: "pi", root: path.join(home, ".pi", "agent"), detectDir: path.join(home, ".pi"), ...layoutSpec("pi"), defaultSelected: true },
   { name: "claude", root: path.join(home, ".claude"), ...layoutSpec("claude"), defaultSelected: true },
-  { name: "qwen", root: path.join(home, ".qwen"), ...layoutSpec("qwen"), defaultSelected: false },
-  { name: "gemini", root: path.join(home, ".gemini"), ...layoutSpec("gemini"), defaultSelected: false },
-  { name: "codex", root: path.join(home, ".codex"), ...layoutSpec("codex"), defaultSelected: false },
-  { name: "opencode", root: path.join(home, ".config", "opencode"), ...layoutSpec("opencode"), defaultSelected: false },
+  { name: "qwen", root: path.join(home, ".qwen"), ...layoutSpec("qwen"), defaultSelected: true },
+  { name: "gemini", root: path.join(home, ".gemini"), ...layoutSpec("gemini"), defaultSelected: true },
+  { name: "codex", root: path.join(home, ".codex"), ...layoutSpec("codex"), defaultSelected: true },
+  { name: "opencode", root: path.join(home, ".config", "opencode"), ...layoutSpec("opencode"), defaultSelected: true },
   { name: "agents-global", root: path.join(home, ".agents"), ...layoutSpec("agents-global"), defaultSelected: false },
 ];
 
@@ -496,7 +545,7 @@ function computeTargetPlan(t) {
   const prevFiles = (prevManifest && prevManifest.files) || {};
   const deployedVersion = prevManifest ? prevManifest.version || "unknown" : null;
   const hasManifest = prevManifest !== null;
-  const existsOnDisk = fs.existsSync(t.root);
+  const existsOnDisk = fs.existsSync(t.root) || Boolean(t.detectDir && fs.existsSync(t.detectDir));
   const desired = new Map();
   const targetSkillsPrefix = prettyPath(path.join(t.root, t.skillSubdir));
 
@@ -885,6 +934,7 @@ async function runInteractiveChecklist(items) {
 
 const shouldPrompt =
   !checkOnly &&
+  !dryRun &&
   !yesFlag &&
   !targetsFlag &&
   process.stdin.isTTY &&
@@ -1016,5 +1066,16 @@ if (checkOnly) {
     `\ndistribute: applied ${totalMutations} change(s) across ${activeTargets.length} active harness(es)` +
       (uninstallTargets.length ? ` and uninstalled ${uninstallTargets.length} harness(es)` : "")
   );
-  console.log(`tip: add a custom directory anytime with --add <dir>[:layout] (e.g. node scripts/distribute.mjs --add ~/.config/my-agent)`);
+  if (activeTargets.length > 0) {
+    console.log(`\nNext step — paste into your coding agent (in any repo):`);
+    console.log(
+      `  Existing repo: "Run Riftspec EXTRACT on this repo to draft a cited Intent Extraction Brief and ask me the first triage question."`
+    );
+    console.log(
+      `  New / feature: "Start a Riftspec Blueprint in docs/blueprints/ (or plan <feature> in _internal/plans/) and ask me one focused question at a time."`
+    );
+  }
+  console.log(
+    `tip: verify anytime with --check, or add a custom directory with --add <dir>[:layout]`
+  );
 }

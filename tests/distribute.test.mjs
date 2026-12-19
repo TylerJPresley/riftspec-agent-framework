@@ -23,7 +23,20 @@ function runDist(home, extraArgs = []) {
   );
 }
 
-test("deploys to detected default app folders (kiro, pi, claude), rewrites skill paths per app, and skips unselected codex", (t) => {
+function runDistRaw(home, args = [], { fakeTty = false } = {}) {
+  const nodeArgs = [];
+  if (fakeTty) {
+    nodeArgs.push("--import=data:text/javascript,process.stdin.isTTY=true;process.stdout.isTTY=true;");
+  }
+  nodeArgs.push(distScript, "--source", repoRoot, "--home", home, ...args);
+  return spawnSync(process.execPath, nodeArgs, {
+    encoding: "utf8",
+    timeout: 5000,
+    env: { ...process.env, RIFTSPEC_BP_SOURCE: "/nonexistent" },
+  });
+}
+
+test("deploys to detected app folders (kiro, pi, claude, codex), rewrites skill paths per app, and skips undetected harnesses and agents-global", (t) => {
   const home = makeHome(t);
   fs.mkdirSync(path.join(home, ".kiro"), { recursive: true });
   fs.mkdirSync(path.join(home, ".pi", "agent"), { recursive: true });
@@ -64,8 +77,9 @@ test("deploys to detected default app folders (kiro, pi, claude), rewrites skill
   const claudeReviewer = fs.readFileSync(path.join(home, ".claude", "agents", "riftspec-reviewer.md"), "utf8");
   assert.match(claudeReviewer, /tools: Read, Grep, Glob, LS, Write, Edit, Bash/);
 
-  // Codex and agents-global are not deployed by default
-  assert.ok(!fs.existsSync(path.join(home, ".codex", ".riftspec-manifest.json")), "codex should not be deployed by default");
+  // Codex is detected on disk and deployed by default; undetected gemini and opt-in agents-global are not
+  assert.ok(fs.existsSync(path.join(home, ".codex", ".riftspec-manifest.json")), "detected codex should be deployed by default");
+  assert.ok(!fs.existsSync(path.join(home, ".gemini")), "undetected gemini should not be created");
   assert.ok(!fs.existsSync(path.join(home, ".agents", ".riftspec-manifest.json")), "agents-global should not be deployed by default");
   assert.ok(fs.existsSync(path.join(home, ".agents", ".riftspec-targets.json")), "config file still lives in ~/.agents");
 });
@@ -327,4 +341,94 @@ test("deploys Kiro hooks into ~/.kiro/hooks/ and rewrites ~/.agents/skills/ to ~
     guard.hooks[0].action.command,
     "node ~/.kiro/skills/riftspec-lifecycle/scripts/hook-helper.mjs guard"
   );
+});
+
+test("--help and -h print usage for all flags and exit 0 with zero writes in both non-TTY and TTY modes", (t) => {
+  for (const helpFlag of ["--help", "-h"]) {
+    for (const fakeTty of [false, true]) {
+      const home = makeHome(t);
+      fs.mkdirSync(path.join(home, ".kiro"), { recursive: true });
+      fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+
+      const r = runDistRaw(home, [helpFlag], { fakeTty });
+      assert.equal(r.status, 0, `${helpFlag} (tty=${fakeTty}): ${r.stdout}${r.stderr}`);
+      assert.match(r.stdout, /Usage:/i);
+      for (const expectedFlag of ["--yes", "--check", "--dry-run", "--uninstall", "--add", "--help"]) {
+        assert.match(r.stdout, new RegExp(expectedFlag), `${helpFlag} output should document ${expectedFlag}`);
+      }
+
+      // Zero filesystem writes
+      assert.deepEqual(fs.readdirSync(path.join(home, ".kiro")), []);
+      assert.deepEqual(fs.readdirSync(path.join(home, ".claude")), []);
+      assert.ok(!fs.existsSync(path.join(home, ".agents")), `${helpFlag} must not create ~/.agents`);
+    }
+  }
+});
+
+test("first run auto-detects installed gemini, codex, qwen, and opencode harnesses (and ~/.pi parent dir) without saved config", (t) => {
+  const home = makeHome(t);
+  fs.mkdirSync(path.join(home, ".gemini"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".codex"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".qwen"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".config", "opencode"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".pi"), { recursive: true });
+
+  const r = runDist(home);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+
+  assert.ok(fs.existsSync(path.join(home, ".gemini", ".riftspec-manifest.json")), "gemini should auto-select when ~/.gemini exists");
+  assert.ok(fs.existsSync(path.join(home, ".codex", ".riftspec-manifest.json")), "codex should auto-select when ~/.codex exists");
+  assert.ok(fs.existsSync(path.join(home, ".qwen", ".riftspec-manifest.json")), "qwen should auto-select when ~/.qwen exists");
+  assert.ok(fs.existsSync(path.join(home, ".config", "opencode", ".riftspec-manifest.json")), "opencode should auto-select when ~/.config/opencode exists");
+  assert.ok(fs.existsSync(path.join(home, ".pi", "agent", ".riftspec-manifest.json")), "pi should auto-select when ~/.pi parent dir exists");
+
+  // Undetected targets and agents-global remain skipped
+  assert.ok(!fs.existsSync(path.join(home, ".kiro")));
+  assert.ok(!fs.existsSync(path.join(home, ".claude")));
+  assert.ok(!fs.existsSync(path.join(home, ".agents", ".riftspec-manifest.json")));
+
+  // --uninstall alias removes a deployed target cleanly
+  const un = runDist(home, ["--uninstall", "codex"]);
+  assert.equal(un.status, 0, un.stdout + un.stderr);
+  assert.ok(!fs.existsSync(path.join(home, ".codex", ".riftspec-manifest.json")), "--uninstall should uninstall codex");
+});
+
+test("--dry-run without --yes runs non-interactively (even in TTY), previews detected harnesses, and writes zero files", (t) => {
+  for (const fakeTty of [false, true]) {
+    const home = makeHome(t);
+    fs.mkdirSync(path.join(home, ".gemini"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".qwen"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".config", "opencode"), { recursive: true });
+
+    const r = runDistRaw(home, ["--dry-run"], { fakeTty });
+    assert.equal(r.status, 0, `dry-run (tty=${fakeTty}): ${r.stdout}${r.stderr}`);
+    assert.match(r.stdout, /Active targets:.*qwen.*gemini.*opencode/);
+    assert.match(r.stdout, /\[gemini\]/);
+    assert.match(r.stdout, /\[qwen\]/);
+    assert.match(r.stdout, /\[opencode\]/);
+    assert.match(r.stdout, /dry-run: no files written or deleted/);
+    assert.doesNotMatch(r.stdout, /Next step/);
+
+    assert.deepEqual(fs.readdirSync(path.join(home, ".gemini")), []);
+    assert.deepEqual(fs.readdirSync(path.join(home, ".qwen")), []);
+    assert.deepEqual(fs.readdirSync(path.join(home, ".config", "opencode")), []);
+    assert.ok(!fs.existsSync(path.join(home, ".agents")));
+  }
+});
+
+test("post-install stdout prints concise next-step starter prompts alongside --check and --add hints", (t) => {
+  const home = makeHome(t);
+  fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+
+  const r = runDist(home);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Next step — paste into your coding agent/);
+  assert.match(r.stdout, /EXTRACT/);
+  assert.match(r.stdout, /--check/);
+  assert.match(r.stdout, /--add/);
+
+  // Uninstalling all targets (0 active) should omit the next-step install prompt
+  const un = runDist(home, ["--remove", "claude"]);
+  assert.equal(un.status, 0, un.stdout + un.stderr);
+  assert.doesNotMatch(un.stdout, /Next step — paste into your coding agent/);
 });

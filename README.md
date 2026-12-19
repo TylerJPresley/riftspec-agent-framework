@@ -6,8 +6,28 @@ Version: `0.8.0` (Public Beta) · License: [MIT](LICENSE) · Website: <https://r
 
 Harness-agnostic framework for AI coding agents—3-ring progressive context, living blueprints, specialist subagents, and deterministic verification gates.
 
+## Quickstart
+
+Requires Node.js 20+ (Node.js 22+ recommended for blueprint linting) and Git.
+
+```bash
+git clone https://github.com/TylerJPresley/riftspec-agent-framework.git && cd riftspec-agent-framework
+node scripts/distribute.mjs
+```
+
+`distribute.mjs` auto-detects installed harnesses (`kiro`, `pi`, `claude`, `qwen`, `gemini`, `codex`, `opencode`) and opens a checklist before writing anything. Add `--dry-run` for a non-interactive preview, or `--help` for all flags.
+
+Open your coding agent inside any repository and paste one starter prompt:
+
+- **Existing repo (recommended first run — brownfield `EXTRACT`):** `"Run Riftspec EXTRACT on this repo to draft a cited Intent Extraction Brief and ask me the first triage question."`
+- **New project (greenfield):** `"Start a Riftspec Blueprint in docs/blueprints/ for this project. Park open questions in docs/blueprints/questions.md and walk me through Layer 1 Vision one focused topic at a time."`
+- **Build a feature:** `"Plan and build <feature> from docs/blueprints/. Pin decisions in _internal/plans/<slug>.md and .criteria first, wait for my sign-off, then build test-first and run fresh-context review."`
+
+You should see the agent load the matching Riftspec skill and stop at one focused question or sign-off gate instead of dumping a wall of speculative code. See [Install](#install) for non-interactive/custom-directory flags and [Quality Gate & Testing](#quality-gate--testing) for optional contributor checks (`node gate.mjs`).
+
 ## Table of Contents
 
+- [Quickstart](#quickstart)
 - [Why AI Coding Agents Drift—and How Riftspec Fixes It](#why-ai-coding-agents-driftand-how-riftspec-fixes-it)
 - [How It Works](#how-it-works)
   - [1. Three Rings of Exposure & Mandatory Read Gates](#1-three-rings-of-exposure--mandatory-read-gates)
@@ -150,20 +170,22 @@ Continuity lives on disk in `<project>/_internal/` (gitignored, never in chat or
 
 Requires Node.js 20+ (Node.js 22+ recommended for blueprint linting) and Git.
 
-Clone the repository and preview deployment (`--dry-run` previews detected default targets `kiro`, `pi`, and `claude` or your saved selections; pass `--targets <name>` or run the interactive checklist for `qwen`, `gemini`, `codex`, `opencode`, or `agents-global`):
+On first run, `node scripts/distribute.mjs` auto-detects every supported harness directory already present on disk (`~/.kiro`, `~/.pi`, `~/.claude`, `~/.qwen`, `~/.gemini`, `~/.codex`, `~/.config/opencode`) while leaving optional `~/.agents` (`agents-global`) unchecked unless selected.
 
 ```bash
-git clone https://github.com/TylerJPresley/riftspec-agent-framework.git
-cd riftspec-agent-framework
-node scripts/distribute.mjs --dry-run
-node scripts/distribute.mjs --dry-run --targets gemini,codex
+# 1. Clone and run the interactive target checklist (↑/↓ move, Space toggle, c add custom dir, Enter confirm)
+git clone https://github.com/TylerJPresley/riftspec-agent-framework.git && cd riftspec-agent-framework
+node scripts/distribute.mjs
 ```
 
-Run `node scripts/distribute.mjs` to open the **interactive target checklist**, showing every supported tool location (`~/.kiro`, `~/.pi/agent`, `~/.claude`, `~/.qwen`, `~/.gemini`, `~/.codex`, `~/.config/opencode`, `~/.agents`), its currently deployed version, and which files need updating:
+Additional CLI options (run `node scripts/distribute.mjs --help` for the full reference):
 
 ```bash
-# Interactive checklist (↑/↓ move, Space toggle, c add custom dir, Enter confirm)
-node scripts/distribute.mjs
+# Non-interactive preview of detected or saved targets (zero files written)
+node scripts/distribute.mjs --dry-run
+
+# Deploy non-interactively using detected or saved targets (~/.agents/.riftspec-targets.json)
+node scripts/distribute.mjs --yes
 
 # Deploy specific built-in targets non-interactively
 node scripts/distribute.mjs --yes --targets claude,codex,gemini
@@ -171,11 +193,11 @@ node scripts/distribute.mjs --yes --targets claude,codex,gemini
 # Add a custom target or project directory (optional layout suffix: :pi, :claude, :qwen, :gemini, :kiro, :codex, :opencode, :agents, or :agents-global)
 node scripts/distribute.mjs --add ~/.config/my-agent
 
-# Non-interactive deploy using your saved target selection (~/.agents/.riftspec-targets.json)
-node scripts/distribute.mjs --yes
+# Verify deployed targets match the repository manifest and pass steering-lint
+node scripts/distribute.mjs --check
 ```
 
-Unchecking a previously deployed harness (or passing `--remove ~/.config/my-agent`) automatically reads its `.riftspec-manifest.json` and cleanly uninstalls only the Riftspec-managed files while leaving your other configs, MCP servers, and runtime state untouched.
+Unchecking a previously deployed harness (or passing `--remove <target>` / `--uninstall <target>`) automatically reads its `.riftspec-manifest.json` and cleanly uninstalls only the Riftspec-managed files while leaving your other configs, MCP servers, and runtime state untouched.
 
 > [!NOTE]
 > **Embedded `riftspec-blueprints` Skill (`v0.6.0`):** This repository ships with [`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md) `0.6.0` embedded out of the box. If you maintain a local checkout of the standalone [`riftspec-blueprints`](https://github.com/TylerJPresley/riftspec-blueprints) repository, `node scripts/distribute.mjs` automatically syncs from `../riftspec-blueprints/skills/riftspec-blueprints` (or `RIFTSPEC_BP_SOURCE`), or you can sync manually with:
@@ -187,11 +209,12 @@ Once deployed, each AI harness automatically loads Ring 1 (`AGENTS.md`, `CLAUDE.
 
 ### With an agent
 
-Open your coding harness inside any project directory and steer it in plain language:
+Open your coding harness inside any project directory and steer it one goal per session:
 
-- **Bootstrap a repository:** `"Check what standard Riftspec project files are missing in this repo and help me bootstrap AGENTS.md, CONTRIBUTING.md, and gate.mjs."`
-- **Start blueprint discovery:** `"Start a Riftspec Blueprint in docs/blueprints/ for this project. Park open questions in docs/blueprints/questions.md and walk me through Layer 1 Vision one focused topic at a time."`
-- **Run a Planned Work feature:** `"Plan and build <feature> from docs/blueprints/. Pin decisions in _internal/plans/<slug>.md and .criteria first, wait for my sign-off, then build test-first and run fresh-context review."`
+- **Existing repo (brownfield `EXTRACT`):** `"Run Riftspec EXTRACT on this repo to draft a cited Intent Extraction Brief and ask me the first triage question."`
+- **New project (greenfield blueprint):** `"Start a Riftspec Blueprint in docs/blueprints/ for this project. Park open questions in docs/blueprints/questions.md and walk me through Layer 1 Vision one focused topic at a time."`
+- **Build a feature (Planned Work):** `"Plan and build <feature> from docs/blueprints/. Pin decisions in _internal/plans/<slug>.md and .criteria first, wait for my sign-off, then build test-first and run fresh-context review."`
+- **Bootstrap project repo files (separate follow-up):** `"Check what standard Riftspec project files are missing in this repo and help me bootstrap AGENTS.md, CONTRIBUTING.md, and gate.mjs."`
 - **Triage an unscheduled idea or bug:** `"Log <issue> in _internal/backlog.md and tell me whether it qualifies as a Spike, Small Work, Quick Change, or Planned Work."`
 
 ### Verification scripts
@@ -290,7 +313,7 @@ To avoid skill-routing degradation ([Assertion A5](skills/riftspec-lifecycle/ref
 1. **[`riftspec-blueprints`](skills/riftspec-blueprints/SKILL.md)** *(embedded + standalone repo)* — Extract intent from existing artifacts, author, lint, export, publish, and build from 3-layer Riftspec Blueprints (`Vision`, `Structure`, `Detail`).
 2. **[`riftspec-interfaces`](skills/riftspec-interfaces/SKILL.md)** *(native)* — Self-contained 3-axis interface design skill covering universal human-interface principles (`I1–I7` + 7 Core domains + cold technical & outside-visitor review), 4 platform adapters (`web`, `mobile`, `desktop`, `cli`), and an overrideable **Web medium (`web`)** Axis 3 default (Tailwind v4 + DaisyUI v5 stack + Obsidian dark/light skin, with `--theme-css` 106-pair WCAG 2.1 AA + 1.4.11 verification).
 3. **[`riftspec-engineering`](skills/riftspec-engineering/SKILL.md)** *(native)* — Language-agnostic engineering, debugging, and security craft: `E1–E7` root assertions, 5-tier conflict precedence, 7 Core domains (Architecture/Boundaries, Correctness/Concurrency, Data/Expand-Contract Migrations, Security + `audit.mjs`, Testing + Repro-First Bug Diagnosis, Performance/Resilience/Backpressure, Observability/Delivery), and 5 lazy-loaded System Archetypes (`APIs/Services`, `Workers/Pipelines`, `Libraries/SDKs`, `Cloud/Ops`, `AI Backends`).
-4. **[`riftspec-lifecycle`](skills/riftspec-lifecycle/SKILL.md)** *(native)* — Process & governance spine: 3-ring progressive context, 4 proportional lanes (`Spike`, `Small Work`, `Quick Change`, `Planned Work` + emergency hotfix/rollback fast-track), stages 1–5 + release cutover checklist, worktrees, scope locks, vertical TDD, `verify-plan` / `test-diff` / `push`, and cold adversarial review.
+4. **[`riftspec-lifecycle`](skills/riftspec-lifecycle/SKILL.md)** *(native)* — Process & governance spine: 3-ring progressive context, 5 triage lanes (`Spike`, `Small Work`, `Quick Change`, `Planned Work`, `Hotfix / Rollback`), stages 1–5 + release cutover checklist, worktrees, scope locks, vertical TDD, `verify-plan` / `test-diff` / `push`, and cold adversarial review.
 5. **[`riftspec-optimization-loop`](skills/riftspec-optimization-loop/SKILL.md)** *(standalone framework skill)* — Measure-change-verify loop for tuning a single frozen metric (latency, friction, tokens, evals) toward a target at minimum cost.
 6. **[`riftspec-teach`](skills/riftspec-teach/SKILL.md)** *(standalone framework skill)* — Long-term retention teaching workspace driven by primary sources and spaced retrieval practice.
 
@@ -335,7 +358,10 @@ Riftspec Lifecycle (Agent Process, Governance & Verification Spine)
 
 ## Quality Gate & Testing
 
-1. **Deterministic gate (mandatory on every commit — free, offline, `0` LLM tokens):** Runs `steering-lint`, `links-check`, and all deterministic unit/integration tests in `tests/*.test.mjs`:
+> [!NOTE]
+> End users do not need to run `node gate.mjs` to install or use Riftspec—use `node scripts/distribute.mjs --check` to verify deployed harnesses. The checks below are for framework contributors or optional local verification of this repository.
+
+1. **Deterministic contributor gate (optional for end users; mandatory before committing to this repo — free, offline, `0` LLM tokens):** Runs `steering-lint`, `links-check`, and all deterministic unit/integration tests in `tests/*.test.mjs`:
 
 ```bash
 node gate.mjs
