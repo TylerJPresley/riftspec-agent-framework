@@ -2,6 +2,15 @@
 
 This changelog records releases of Riftspec Agent Framework. The `Version:` and `Embedded Riftspec Blueprints:` lines of `skills/riftspec-lifecycle/references/vision.md` are the single source of the framework version and its embedded `riftspec-blueprints` version, and the owner chooses release tags.
 
+## 0.8.2
+
+- **Bi-Directional 4-Harness Parity E2E Suite (`tests/e2e/harness-parity/`, `tests/e2e/setup.mjs`, `tests/harness-parity-score.test.mjs`):**
+  - Added offline contributor E2E Suite #10 (`harness-parity`, bringing the repo to `10` public E2E suites / `9` offline and `297` unit tests) staging isolated Track A (Cold Forward Build from 6 QuickBay Light-Only Cool Grey & Moss blueprints) and Track B (Blind Reverse `EXTRACT` on a sanitized 8-file codebase with withheld ground truth) workspaces for `agy`, `kiro`, `codex`, and `qwen`.
+  - Added zero-dependency `tests/e2e/harness-parity/score.mjs` scoring required files, JS syntax, regex-safe static XSS/CDN/personal-path hygiene, light-mode WCAG contrast + luminance checks, self-gate execution, headless Firefox WebDriver BiDi reflow across `320/768/1280/1440px`, `extract-lint.mjs`, and canonical `fs.realpathSync` on-disk `file:line` citation verification.
+- **Single-Mode Axis 3 Theme Verification & Web Overflow Discipline (`skills/riftspec-interfaces/`):**
+  - Added `--mode <dual|light|dark>` (default `dual`) to `skills/riftspec-interfaces/scripts/riftspec-interfaces-verify.mjs` so single-mode custom Web Axis 3 brand themes verify all `28` DaisyUI v5 tokens, `:root` no-JS fallback, and `53/53` WCAG 2.1 AA + 1.4.11 contrast pairs without forcing a dual-mode toggle (preserving `106/106` dual-mode default).
+  - Hardened `skills/riftspec-interfaces/references/mediums/web.md` to require `min-width: 0` / `min-inline-size: 0` on every flex and grid ancestor down to horizontal scroll wrappers plus live headless browser `scrollWidth <= innerWidth` checks at `320px`, `768px`, `1280px`, and `1440px`.
+
 ## 0.8.1
 
 - **CLI Onboarding & Distribution (`scripts/distribute.mjs`, `tests/distribute.test.mjs`, `README.md`):**

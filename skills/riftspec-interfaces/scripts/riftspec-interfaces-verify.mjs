@@ -19,11 +19,14 @@ const HELP_TEXT = `Usage: node riftspec-interfaces-verify.mjs [options]
 
 Verify Riftspec Interfaces skill frontmatter, recursive Markdown links,
 orphan references, and Web medium (web) Axis 3 theme CSS (balanced braces,
-28 DaisyUI v5 tokens, no-JS light fallback, and 106 WCAG 2.1 AA + 1.4.11 pairs).
+28 DaisyUI v5 tokens, no-JS fallback, and WCAG 2.1 AA + 1.4.11 pairs:
+106 pairs in dual mode, or 53 pairs in single-mode light/dark).
 
 Options:
   --theme-css <path>      Verify a custom Web medium DaisyUI v5 theme CSS override
   --obsidian-css <path>   Backward-compatible alias for --theme-css
+  --mode <dual|light|dark>
+                          Theme mode to verify (default: dual)
   --skill-root <path>     Override path to skills/riftspec-interfaces (for testing)
   -V, --version           Print skill version and exit 0
   -h, --help              Print this help and exit 0
@@ -31,6 +34,7 @@ Options:
 Examples:
   node skills/riftspec-interfaces/scripts/riftspec-interfaces-verify.mjs
   node skills/riftspec-interfaces/scripts/riftspec-interfaces-verify.mjs --theme-css ./styles/acme-theme.css
+  node skills/riftspec-interfaces/scripts/riftspec-interfaces-verify.mjs --theme-css ./theme.css --mode light
 
 Exit codes:
   0  All verification checks passed
@@ -69,6 +73,7 @@ function usageFail(msg) {
 }
 
 let themeCssOverride = null;
+let themeMode = "dual";
 let showHelp = false;
 let showVersion = false;
 const argv = process.argv.slice(2);
@@ -79,6 +84,15 @@ for (let i = 0; i < argv.length; i++) {
       usageFail(`${flag} requires a file path`);
     }
     themeCssOverride = path.resolve(argv[++i]);
+  } else if (argv[i] === "--mode") {
+    if (!argv[i + 1] || argv[i + 1].startsWith("-")) {
+      usageFail("--mode requires a value (dual, light, or dark)");
+    }
+    const modeVal = argv[++i].trim().toLowerCase();
+    if (modeVal !== "dual" && modeVal !== "light" && modeVal !== "dark") {
+      usageFail(`Invalid --mode "${modeVal}" (expected dual, light, or dark)`);
+    }
+    themeMode = modeVal;
   } else if (argv[i] === "--skill-root") {
     if (!argv[i + 1] || argv[i + 1].startsWith("-")) {
       usageFail("--skill-root requires a directory path");
@@ -174,6 +188,133 @@ function extractTopLevelBlock(cssNoComments, selectorRegex) {
     }
   }
   return blocks;
+}
+
+function splitSelectorList(prelude) {
+  const parts = [];
+  let current = "";
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  let quote = null;
+  for (let i = 0; i < prelude.length; i++) {
+    const ch = prelude[i];
+    if (quote) {
+      current += ch;
+      if (ch === "\\" && i + 1 < prelude.length) {
+        current += prelude[++i];
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+    } else if (ch === "(") {
+      parenDepth++;
+      current += ch;
+    } else if (ch === ")") {
+      parenDepth = Math.max(0, parenDepth - 1);
+      current += ch;
+    } else if (ch === "[") {
+      bracketDepth++;
+      current += ch;
+    } else if (ch === "]") {
+      bracketDepth = Math.max(0, bracketDepth - 1);
+      current += ch;
+    } else if (ch === "," && parenDepth === 0 && bracketDepth === 0) {
+      const trimmed = current.trim();
+      if (trimmed) parts.push(trimmed);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  const trimmed = current.trim();
+  if (trimmed) parts.push(trimmed);
+  return parts;
+}
+
+function extractTopLevelRules(cssNoComments) {
+  const rules = [];
+  const len = cssNoComments.length;
+  let i = 0;
+  while (i < len) {
+    while (i < len && /\s/.test(cssNoComments[i])) i++;
+    if (i >= len) break;
+
+    const start = i;
+    let quote = null;
+    while (i < len) {
+      const ch = cssNoComments[i];
+      if (quote) {
+        if (ch === "\\") {
+          i += 2;
+          continue;
+        }
+        if (ch === quote) quote = null;
+        i++;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        quote = ch;
+        i++;
+        continue;
+      }
+      if (ch === "{" || ch === ";") break;
+      i++;
+    }
+    if (i >= len) break;
+    if (cssNoComments[i] === ";") {
+      i++;
+      continue;
+    }
+
+    const prelude = cssNoComments.slice(start, i).trim();
+    const openIdx = i;
+    let depth = 0;
+    quote = null;
+    let endIdx = -1;
+    for (let j = openIdx; j < len; j++) {
+      const ch = cssNoComments[j];
+      if (quote) {
+        if (ch === "\\") {
+          j++;
+          continue;
+        }
+        if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        quote = ch;
+        continue;
+      }
+      if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) {
+          endIdx = j;
+          break;
+        }
+      }
+    }
+    if (endIdx === -1) break;
+    const body = cssNoComments.slice(openIdx + 1, endIdx);
+    i = endIdx + 1;
+
+    if (prelude.startsWith("@")) {
+      if (/^@layer\b/i.test(prelude)) {
+        rules.push(...extractTopLevelRules(body));
+      }
+      continue;
+    }
+
+    const selectors = splitSelectorList(prelude);
+    if (selectors.length > 0) {
+      rules.push({ selectors, body });
+    }
+  }
+  return rules;
 }
 
 function walkMarkdown(dir, out = []) {
@@ -324,7 +465,7 @@ for (const [label, fp] of cssFiles) {
   }
 }
 
-// 7. Check Web medium (web) Axis 3 theme: 28 required DaisyUI v5 tokens + 106 WCAG 2.1 AA & 1.4.11 contrast pairs
+// 7. Check Web medium (web) Axis 3 theme: 28 required DaisyUI v5 tokens + WCAG 2.1 AA & 1.4.11 contrast pairs
 if (fs.existsSync(themePath)) {
   const themeClean = stripCssComments(fs.readFileSync(themePath, "utf8"));
 
@@ -348,33 +489,8 @@ if (fs.existsSync(themePath)) {
 
   let contrastChecks = 0;
   const contrastFailuresBefore = failures;
-  const themeBlocks = extractTopLevelBlock(themeClean, /\[data-theme="([a-zA-Z0-9_-]+)"\]\s*\{/g);
-  const seenThemes = new Set();
-  const darkThemes = [];
-  const lightThemes = [];
-  const themeTokens = {};
-  const themeSchemes = {};
 
-  // Merge declarations across split [data-theme="..."] blocks sharing the same theme name
-  for (const { name, body } of themeBlocks) {
-    seenThemes.add(name);
-    if (!themeTokens[name]) themeTokens[name] = {};
-    const schemeMatch = body.match(/color-scheme\s*:\s*(dark|light)\s*;/i);
-    if (schemeMatch) {
-      themeSchemes[name] = schemeMatch[1].toLowerCase();
-    }
-    for (const vm of body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
-      themeTokens[name][vm[1]] = vm[2].trim();
-    }
-  }
-
-  for (const name of seenThemes) {
-    const scheme = themeSchemes[name]
-      ?? (/-dark$/i.test(name) ? "dark" : /-light$/i.test(name) ? "light" : null);
-    if (scheme === "dark") darkThemes.push(name);
-    else if (scheme === "light") lightThemes.push(name);
-
-    const v = themeTokens[name];
+  function auditThemeTokens(name, v) {
     const missing = requiredV5.filter((k) => !(k in v));
     if (missing.length) fail(`${name} missing DaisyUI v5 tokens: ${missing.join(", ")}`);
 
@@ -409,44 +525,180 @@ if (fs.existsSync(themePath)) {
     }
   }
 
-  const missingBundled = !themeCssOverride && (!seenThemes.has("obsidian-dark") || !seenThemes.has("obsidian-light"));
-  const missingPair = darkThemes.length === 0 || lightThemes.length === 0;
-  if (missingBundled) {
-    fail(`Expected both obsidian-dark and obsidian-light themes, found: ${[...seenThemes].join(", ") || "none"}`);
-  } else if (missingPair) {
-    fail(
-      `Expected at least one dark and one light [data-theme="..."] block (via color-scheme or -dark/-light name), found: ${[...seenThemes].join(", ") || "none"}`
-    );
-  } else {
-    const primaryLight = !themeCssOverride ? "obsidian-light" : lightThemes[0];
-    const lightMediaBlocks = extractTopLevelBlock(themeClean, /@media\s*\(\s*(prefers-color-scheme:\s*light)\s*\)\s*\{/g);
-    if (lightMediaBlocks.length === 0) {
-      fail(`Missing @media (prefers-color-scheme: light) no-JS fallback block in ${themeLabel}`);
+  function inferScheme(name, explicitScheme, tokens) {
+    if (explicitScheme === "dark" || explicitScheme === "light") return explicitScheme;
+    if (/-dark$/i.test(name)) return "dark";
+    if (/-light$/i.test(name)) return "light";
+    if (tokens && typeof tokens["--color-base-100"] === "string") {
+      try {
+        return lum(parseHexStrict(tokens["--color-base-100"], "--color-base-100")) >= 0.5 ? "light" : "dark";
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  if (themeMode === "dual") {
+    const themeBlocks = extractTopLevelBlock(themeClean, /\[data-theme="([a-zA-Z0-9_-]+)"\]\s*\{/g);
+    const seenThemes = new Set();
+    const darkThemes = [];
+    const lightThemes = [];
+    const themeTokens = {};
+    const themeSchemes = {};
+
+    // Merge declarations across split [data-theme="..."] blocks sharing the same theme name
+    for (const { name, body } of themeBlocks) {
+      seenThemes.add(name);
+      if (!themeTokens[name]) themeTokens[name] = {};
+      const schemeMatch = body.match(/color-scheme\s*:\s*(dark|light)\s*;/i);
+      if (schemeMatch) {
+        themeSchemes[name] = schemeMatch[1].toLowerCase();
+      }
+      for (const vm of body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+        themeTokens[name][vm[1]] = vm[2].trim();
+      }
+    }
+
+    for (const name of seenThemes) {
+      const scheme = themeSchemes[name]
+        ?? (/-dark$/i.test(name) ? "dark" : /-light$/i.test(name) ? "light" : null);
+      if (scheme === "dark") darkThemes.push(name);
+      else if (scheme === "light") lightThemes.push(name);
+
+      auditThemeTokens(name, themeTokens[name]);
+    }
+
+    const missingBundled = !themeCssOverride && (!seenThemes.has("obsidian-dark") || !seenThemes.has("obsidian-light"));
+    const missingPair = darkThemes.length === 0 || lightThemes.length === 0;
+    if (missingBundled) {
+      fail(`Expected both obsidian-dark and obsidian-light themes, found: ${[...seenThemes].join(", ") || "none"}`);
+    } else if (missingPair) {
+      fail(
+        `Expected at least one dark and one light [data-theme="..."] block (via color-scheme or -dark/-light name), found: ${[...seenThemes].join(", ") || "none"}`
+      );
     } else {
-      const mediaTokens = {};
-      let rootFallbackBlocks = 0;
-      for (const mb of lightMediaBlocks) {
-        const nestedRootBlocks = extractTopLevelBlock(mb.body, /(:root\s*:not\(\s*\[data-theme\]\s*\))\s*\{/g);
-        for (const nb of nestedRootBlocks) {
-          rootFallbackBlocks++;
-          for (const vm of nb.body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
-            mediaTokens[vm[1]] = vm[2].trim();
+      const primaryLight = !themeCssOverride ? "obsidian-light" : lightThemes[0];
+      const lightMediaBlocks = extractTopLevelBlock(themeClean, /@media\s*\(\s*(prefers-color-scheme:\s*light)\s*\)\s*\{/g);
+      if (lightMediaBlocks.length === 0) {
+        fail(`Missing @media (prefers-color-scheme: light) no-JS fallback block in ${themeLabel}`);
+      } else {
+        const mediaTokens = {};
+        let rootFallbackBlocks = 0;
+        for (const mb of lightMediaBlocks) {
+          const nestedRootBlocks = extractTopLevelBlock(mb.body, /(:root\s*:not\(\s*\[data-theme\]\s*\))\s*\{/g);
+          for (const nb of nestedRootBlocks) {
+            rootFallbackBlocks++;
+            for (const vm of nb.body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+              mediaTokens[vm[1]] = vm[2].trim();
+            }
+          }
+        }
+        if (rootFallbackBlocks === 0) {
+          fail(`Missing :root:not([data-theme]) selector inside @media (prefers-color-scheme: light) in ${themeLabel}`);
+        } else {
+          for (const [k, val] of Object.entries(themeTokens[primaryLight])) {
+            if (mediaTokens[k] !== val) {
+              fail(`@media (prefers-color-scheme: light) token drift on ${k}: "${mediaTokens[k] ?? "missing"}" vs "${val}"`);
+            }
           }
         }
       }
-      if (rootFallbackBlocks === 0) {
-        fail(`Missing :root:not([data-theme]) selector inside @media (prefers-color-scheme: light) in ${themeLabel}`);
-      } else {
-        for (const [k, val] of Object.entries(themeTokens[primaryLight])) {
-          if (mediaTokens[k] !== val) {
-            fail(`@media (prefers-color-scheme: light) token drift on ${k}: "${mediaTokens[k] ?? "missing"}" vs "${val}"`);
+      if (failures === contrastFailuresBefore) {
+        const pairNames = `${darkThemes[0]} + ${primaryLight}`;
+        pass(`Web Axis 3 theme audit (${pairNames}): 28 DaisyUI v5 tokens, no-JS fallback & WCAG 2.1 AA + 1.4.11 (${contrastChecks} pairs across dark + light)`);
+      }
+    }
+  } else {
+    // Single-mode (light or dark) Web Axis 3 custom theme verification
+    const rules = extractTopLevelRules(themeClean);
+    const seenThemes = new Set();
+    const themeTokens = {};
+    const themeSchemes = {};
+    const rootTokens = {};
+    const plainRootTokens = {};
+    let rootScheme = null;
+    let hasRootSelector = false;
+
+    for (const { selectors, body } of rules) {
+      const schemeMatch = body.match(/color-scheme\s*:\s*(dark|light)\s*;/i);
+      const declScheme = schemeMatch ? schemeMatch[1].toLowerCase() : null;
+      const decls = [];
+      for (const vm of body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+        decls.push([vm[1], vm[2].trim()]);
+      }
+
+      for (const sel of selectors) {
+        if (/^:root(?:\s*:not\(\s*\[data-theme\]\s*\))?$/i.test(sel)) {
+          hasRootSelector = true;
+          if (declScheme) rootScheme = declScheme;
+          const isPlainRoot = /^:root$/i.test(sel);
+          for (const [k, val] of decls) {
+            rootTokens[k] = val;
+            if (isPlainRoot) plainRootTokens[k] = val;
+          }
+        }
+        const dtMatch = sel.match(/^(?:(?::root|html))?\s*\[data-theme="([a-zA-Z0-9_-]+)"\]$/i);
+        if (dtMatch) {
+          const name = dtMatch[1];
+          seenThemes.add(name);
+          if (!themeTokens[name]) themeTokens[name] = {};
+          if (declScheme) themeSchemes[name] = declScheme;
+          for (const [k, val] of decls) {
+            themeTokens[name][k] = val;
           }
         }
       }
     }
-    if (failures === contrastFailuresBefore) {
-      const pairNames = `${darkThemes[0]} + ${primaryLight}`;
-      pass(`Web Axis 3 theme audit (${pairNames}): 28 DaisyUI v5 tokens, no-JS fallback & WCAG 2.1 AA + 1.4.11 (${contrastChecks} pairs across dark + light)`);
+
+    const effectiveTokens = {};
+    if (seenThemes.size === 0 && hasRootSelector) {
+      seenThemes.add(":root");
+      effectiveTokens[":root"] = { ...rootTokens };
+      if (rootScheme) themeSchemes[":root"] = rootScheme;
+    } else {
+      for (const name of seenThemes) {
+        effectiveTokens[name] = { ...plainRootTokens, ...themeTokens[name] };
+      }
+    }
+
+    const matchingThemes = [];
+    for (const name of seenThemes) {
+      const scheme = inferScheme(name, themeSchemes[name], effectiveTokens[name]);
+      if (scheme === themeMode) {
+        matchingThemes.push(name);
+      }
+    }
+
+    if (matchingThemes.length === 0) {
+      fail(
+        `Expected at least one ${themeMode} theme block (via color-scheme: ${themeMode}, -${themeMode} name, or --color-base-100 luminance) in ${themeLabel}, found: ${[...seenThemes].join(", ") || "none"}`
+      );
+    } else {
+      for (const name of matchingThemes) {
+        auditThemeTokens(name, effectiveTokens[name]);
+      }
+
+      const primaryTarget = matchingThemes[0];
+      if (primaryTarget !== ":root") {
+        if (!hasRootSelector) {
+          fail(
+            `Missing :root no-JS fallback block in ${themeLabel} (define theme tokens on :root or :root, [data-theme="${primaryTarget}"])`
+          );
+        } else {
+          for (const [k, val] of Object.entries(effectiveTokens[primaryTarget])) {
+            if (rootTokens[k] !== val) {
+              fail(`:root no-JS fallback token drift on ${k}: "${rootTokens[k] ?? "missing"}" vs "${val}"`);
+            }
+          }
+        }
+      }
+
+      if (failures === contrastFailuresBefore) {
+        pass(
+          `Web Axis 3 theme audit (${primaryTarget}, single-mode ${themeMode}): 28 DaisyUI v5 tokens, :root no-JS fallback & WCAG 2.1 AA + 1.4.11 (${contrastChecks} pairs)`
+        );
+      }
     }
   }
 }

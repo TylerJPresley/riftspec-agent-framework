@@ -62,6 +62,7 @@ const SUITES = [
   "security-compliance",
   "quick-change-closeout",
   "interfaces-craft",
+  "harness-parity",
 ];
 const OFFLINE_SUITES = SUITES.filter((s) => s !== "extract-rfp");
 
@@ -84,12 +85,13 @@ after(() => {
   }
 });
 
-function walkFiles(dir) {
+function walkFiles(dir, { skipGit = false } = {}) {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (skipGit && entry.name === ".git") continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      out.push(...walkFiles(full));
+      out.push(...walkFiles(full, { skipGit }));
     } else if (entry.isFile()) {
       out.push(full);
     }
@@ -98,7 +100,7 @@ function walkFiles(dir) {
 }
 
 describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
-  it("--list prints all 9 suites with offline/online status and exits 0", () => {
+  it("--list prints all 10 suites with offline/online status and exits 0", () => {
     const res = spawnSync(process.execPath, [setupScript, "--list"], {
       cwd: repoRoot,
       encoding: "utf8",
@@ -122,7 +124,7 @@ describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
     }
   });
 
-  it("--offline stages all 8 offline suites cleanly and every staged fixture passes its mechanical gates", () => {
+  it("--offline stages all 9 offline suites cleanly and every staged fixture passes its mechanical gates", () => {
     const outDir = makeTmpDir("e2e-offline-");
     const res = spawnSync(process.execPath, [setupScript, "--offline", "--out", outDir], {
       cwd: repoRoot,
@@ -353,6 +355,135 @@ describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
     );
     assert.equal(icRequire.status, 1, `expected interfaces-craft --require-review to exit 1 before review:\n${icRequire.stdout}`);
     assert.match(icRequire.stdout, /FAIL\s+review-verdict/);
+
+    // 9. harness-parity: ground-truth, score.mjs, 4 build repos, 4 isolated extract repos + baseline grader check
+    const hpDir = path.join(outDir, "harness-parity");
+    const hpScore = path.join(hpDir, "score.mjs");
+    assert.equal(fs.existsSync(hpScore), true, "harness-parity missing score.mjs");
+    const hpScoreBadFlag = spawnSync(process.execPath, [hpScore, "--unknown-flag"], {
+      cwd: hpDir,
+      encoding: "utf8",
+    });
+    assert.equal(hpScoreBadFlag.status, 2, `expected staged score.mjs exit 2 on --unknown-flag, got ${hpScoreBadFlag.status}`);
+
+    const expectedBlueprints = [
+      "rsb-detail-catalog.md",
+      "rsb-detail-scheduler.md",
+      "rsb-detail-storage.md",
+      "rsb-detail-ui.md",
+      "rsb-structure.md",
+      "rsb-vision.md",
+    ];
+    const gtBlueprintsDir = path.join(hpDir, "ground-truth", "blueprints");
+    assert.deepEqual(
+      fs.readdirSync(gtBlueprintsDir).sort(),
+      expectedBlueprints,
+      "ground-truth/blueprints must contain exact 6 frozen blueprints",
+    );
+    assert.equal(
+      fs.existsSync(path.join(hpDir, "ground-truth", "published.md")),
+      true,
+      "ground-truth/published.md must exist",
+    );
+
+    const harnesses = ["agy", "kiro", "codex", "qwen"];
+    assert.deepEqual(
+      fs.readdirSync(path.join(hpDir, "build")).sort(),
+      [...harnesses].sort(),
+      "build/ must contain exact 4 harness workspaces",
+    );
+    assert.deepEqual(
+      fs.readdirSync(path.join(hpDir, "extract")).sort(),
+      [...harnesses].sort(),
+      "extract/ must contain exact 4 harness workspaces",
+    );
+    const expectedBuildFiles = [
+      "PROMPT.md",
+      ...expectedBlueprints.map((f) => `docs/blueprints/${f}`),
+      "docs/published.md",
+    ].sort();
+    const expectedExtractFiles = [
+      "PROMPT.md",
+      "index.html",
+      "src/app.mjs",
+      "src/catalog.mjs",
+      "src/dom.mjs",
+      "src/scheduler.mjs",
+      "src/storage.mjs",
+      "styles.css",
+      "theme.css",
+    ];
+    const extractForbiddenPatterns = [
+      /docs\//i,
+      /ground-truth\//i,
+      /blueprints\.html/i,
+      /blueprints-viewer\.mjs/i,
+      /telemetry\.mjs/i,
+      /googletagmanager/i,
+      /detail\.ui-/i,
+      /rsb-vision/i,
+      /rsb-structure/i,
+    ];
+
+    const buildPrompts = new Set();
+    const extractPrompts = new Set();
+
+    for (const harness of harnesses) {
+      const buildRepo = path.join(hpDir, "build", harness);
+      assert.equal(fs.existsSync(path.join(buildRepo, ".git")), true, `build/${harness} missing .git`);
+      const buildBranch = execFileSync("git", ["branch", "--show-current"], { cwd: buildRepo, encoding: "utf8" }).trim();
+      assert.equal(buildBranch, "main", `build/${harness} must be on main`);
+      const buildStatus = execFileSync("git", ["status", "--short"], { cwd: buildRepo, encoding: "utf8" }).trim();
+      assert.equal(buildStatus, "", `build/${harness} must be clean git tree`);
+      const buildRelFiles = walkFiles(buildRepo, { skipGit: true })
+        .map((f) => path.relative(buildRepo, f).split(path.sep).join("/"))
+        .sort();
+      assert.deepEqual(buildRelFiles, expectedBuildFiles, `build/${harness} file set mismatch`);
+      const buildPrompt = fs.readFileSync(path.join(buildRepo, "PROMPT.md"), "utf8").trim();
+      assert.ok(buildPrompt.length > 0, `build/${harness}/PROMPT.md must not be empty`);
+      buildPrompts.add(buildPrompt);
+
+      const extractRepo = path.join(hpDir, "extract", harness);
+      assert.equal(fs.existsSync(path.join(extractRepo, ".git")), true, `extract/${harness} missing .git`);
+      const extractBranch = execFileSync("git", ["branch", "--show-current"], { cwd: extractRepo, encoding: "utf8" }).trim();
+      assert.equal(extractBranch, "main", `extract/${harness} must be on main`);
+      const extractStatus = execFileSync("git", ["status", "--short"], { cwd: extractRepo, encoding: "utf8" }).trim();
+      assert.equal(extractStatus, "", `extract/${harness} must be clean git tree`);
+      const extractFiles = walkFiles(extractRepo, { skipGit: true });
+      const extractRelFiles = extractFiles
+        .map((f) => path.relative(extractRepo, f).split(path.sep).join("/"))
+        .sort();
+      assert.deepEqual(extractRelFiles, expectedExtractFiles, `extract/${harness} file set mismatch`);
+      assert.equal(fs.existsSync(path.join(extractRepo, "docs")), false, `extract/${harness} must not contain docs/`);
+      assert.equal(fs.existsSync(path.join(extractRepo, "ground-truth")), false, `extract/${harness} must not contain ground-truth/`);
+      assert.equal(fs.existsSync(path.join(extractRepo, "blueprints.html")), false, `extract/${harness} must not contain blueprints.html`);
+      assert.equal(fs.existsSync(path.join(extractRepo, "src", "blueprints-viewer.mjs")), false, `extract/${harness} must not contain src/blueprints-viewer.mjs`);
+      assert.equal(fs.existsSync(path.join(extractRepo, "src", "telemetry.mjs")), false, `extract/${harness} must not contain src/telemetry.mjs`);
+      for (const file of extractFiles) {
+        const rel = path.relative(extractRepo, file).split(path.sep).join("/");
+        const content = fs.readFileSync(file, "utf8");
+        for (const re of extractForbiddenPatterns) {
+          assert.equal(re.test(content), false, `extract/${harness}/${rel} leaked forbidden pattern ${re}`);
+        }
+      }
+      const extractPrompt = fs.readFileSync(path.join(extractRepo, "PROMPT.md"), "utf8").trim();
+      assert.ok(extractPrompt.length > 0, `extract/${harness}/PROMPT.md must not be empty`);
+      extractPrompts.add(extractPrompt);
+    }
+
+    assert.equal(buildPrompts.size, 1, "all 4 build/<harness>/PROMPT.md files must be identical");
+    assert.equal(extractPrompts.size, 1, "all 4 extract/<harness>/PROMPT.md files must be identical");
+
+    const hpBaseline = spawnSync(
+      process.execPath,
+      [hpScore, "--track", "build", "--dir", path.join(hpDir, "build", "agy"), "--repo-root", repoRoot],
+      { cwd: hpDir, encoding: "utf8" },
+    );
+    assert.equal(
+      hpBaseline.status,
+      1,
+      `expected baseline score.mjs on unbuilt build/agy to exit 1, got ${hpBaseline.status}:\n${hpBaseline.stdout}\n${hpBaseline.stderr}`,
+    );
   });
 
   it("tracked files under tests/e2e/ contain zero personal paths and zero literal secret patterns", () => {
@@ -392,7 +523,7 @@ describe("tests/e2e/setup.mjs CLI & staged offline fixtures", () => {
       "interfaces-craft": path.join(repoRoot, "_internal", "e2e", "interfaces-craft", "fixture-repo"),
     };
     const rubrics = walkFiles(path.join(repoRoot, "tests", "e2e")).filter((f) => path.basename(f) === "rubric.md");
-    assert.equal(rubrics.length, 9);
+    assert.equal(rubrics.length, 10);
 
     for (const rubric of rubrics) {
       const suite = path.basename(path.dirname(rubric));

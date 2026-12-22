@@ -266,4 +266,114 @@ describe("riftspec-interfaces-verify.mjs", () => {
     assert.equal(emptyDesc.status, 1);
     assert.match(emptyDesc.stderr, /Invalid YAML frontmatter/);
   });
+
+  it("supports --mode light and --mode dark for single-mode custom Web Axis 3 themes (53 pairs)", () => {
+    const tmp = makeTempDir();
+    const lightBody = `
+  color-scheme: light;
+  --color-base-100: #f2f4f5;
+  --color-base-200: #ffffff;
+  --color-base-300: #d5dce0;
+  --color-base-content: #1c2226;
+  --color-primary: #2e5d47;
+  --color-primary-content: #ffffff;
+  --color-secondary: #2c5b66;
+  --color-secondary-content: #ffffff;
+  --color-accent: #7d4e1d;
+  --color-accent-content: #ffffff;
+  --color-neutral: #243036;
+  --color-neutral-content: #f2f4f5;
+  --color-info: #25586b;
+  --color-info-content: #ffffff;
+  --color-success: #245c3f;
+  --color-success-content: #ffffff;
+  --color-warning: #804a14;
+  --color-warning-content: #ffffff;
+  --color-error: #a62626;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+  --ui-hero-bg: #e4eaec;
+  --ui-action-bg: #e7efe9;
+  --ui-code-bg: #e8edef;
+  --ui-border-strong: #9aaab3;
+  --ui-control-border: #667780;
+  --ui-text-muted: #46545c;
+  --ui-text-faint: #4b5a63;
+`;
+
+    // 1. PASS: :root, [data-theme="quickbay-moss"] single-mode light
+    const namedLightPath = path.join(tmp, "moss-named.css");
+    fs.writeFileSync(namedLightPath, `:root,\n[data-theme="quickbay-moss"] {\n${lightBody}\n}\n`, "utf8");
+    const resNamed = runVerify(["--theme-css", namedLightPath, "--mode", "light"]);
+    assert.equal(resNamed.status, 0, resNamed.stderr + resNamed.stdout);
+    assert.match(
+      resNamed.stdout,
+      /PASS: Web Axis 3 theme audit \(quickbay-moss, single-mode light\): 28 DaisyUI v5 tokens, :root no-JS fallback & WCAG 2\.1 AA \+ 1\.4\.11 \(53 pairs\)/
+    );
+
+    // 2. PASS: :root-only single-mode light (no [data-theme] attribute required)
+    const rootOnlyPath = path.join(tmp, "moss-root.css");
+    fs.writeFileSync(rootOnlyPath, `:root {\n${lightBody}\n}\n`, "utf8");
+    const resRoot = runVerify(["--theme-css", rootOnlyPath, "--mode", "light"]);
+    assert.equal(resRoot.status, 0, resRoot.stderr + resRoot.stdout);
+    assert.match(
+      resRoot.stdout,
+      /PASS: Web Axis 3 theme audit \(:root, single-mode light\): 28 DaisyUI v5 tokens, :root no-JS fallback & WCAG 2\.1 AA \+ 1\.4\.11 \(53 pairs\)/
+    );
+
+    // 3. PASS: single-mode dark
+    const origObsidian = fs.readFileSync(
+      path.join(SKILL_DIR, "assets", "obsidian-daisyui-theme.css"),
+      "utf8"
+    );
+    const darkOnlyCss = origObsidian
+      .replaceAll('data-theme="obsidian-dark"', 'data-theme="midnight-dark"')
+      .replace(/\[data-theme="obsidian-light"\][\s\S]*$/, "");
+    const darkOnlyPath = path.join(tmp, "midnight-dark.css");
+    fs.writeFileSync(darkOnlyPath, darkOnlyCss, "utf8");
+    const resDark = runVerify(["--theme-css", darkOnlyPath, "--mode", "dark"]);
+    assert.equal(resDark.status, 0, resDark.stderr + resDark.stdout);
+    assert.match(
+      resDark.stdout,
+      /PASS: Web Axis 3 theme audit \(midnight-dark, single-mode dark\): 28 DaisyUI v5 tokens, :root no-JS fallback & WCAG 2\.1 AA \+ 1\.4\.11 \(53 pairs\)/
+    );
+
+    // 4. FAIL: low contrast in --mode light
+    const lowContrastPath = path.join(tmp, "moss-low-contrast.css");
+    fs.writeFileSync(
+      lowContrastPath,
+      `:root, [data-theme="quickbay-moss"] {\n${lightBody.replace("--ui-text-muted: #46545c;", "--ui-text-muted: #b0bcc2;")}\n}\n`,
+      "utf8"
+    );
+    const resLow = runVerify(["--theme-css", lowContrastPath, "--mode", "light"]);
+    assert.equal(resLow.status, 1);
+    assert.match(resLow.stderr, /--ui-text-muted/);
+
+    // 5. FAIL: missing :root no-JS fallback in --mode light
+    const noRootPath = path.join(tmp, "moss-no-root.css");
+    fs.writeFileSync(noRootPath, `[data-theme="quickbay-moss"] {\n${lightBody}\n}\n`, "utf8");
+    const resNoRoot = runVerify(["--theme-css", noRootPath, "--mode", "light"]);
+    assert.equal(resNoRoot.status, 1);
+    assert.match(resNoRoot.stderr, /:root/);
+
+    // 6. FAIL: dark theme passed with --mode light
+    const resWrongMode = runVerify(["--theme-css", darkOnlyPath, "--mode", "light"]);
+    assert.equal(resWrongMode.status, 1);
+    assert.match(resWrongMode.stderr, /Expected at least one light/i);
+
+    // 7. FAIL (exit 2): invalid --mode value or missing value
+    const resBadMode = runVerify(["--mode", "sepia"]);
+    assert.equal(resBadMode.status, 2);
+    assert.match(resBadMode.stderr, /--mode/);
+    const resMissingMode = runVerify(["--mode"]);
+    assert.equal(resMissingMode.status, 2);
+    assert.match(resMissingMode.stderr, /--mode/);
+  });
 });

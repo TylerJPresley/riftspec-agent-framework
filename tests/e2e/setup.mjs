@@ -67,6 +67,12 @@ const SUITES = [
     description:
       "Planted custom Web Axis 3 DaisyUI v5 theme contrast/no-JS fallback failures + HTML accessibility/motion defects caught by riftspec-interfaces-verify.mjs --theme-css and cold Pass A/B review -> fix-forward -> PASS.",
   },
+  {
+    name: "harness-parity",
+    mode: "offline",
+    description:
+      "4-harness (agy, kiro, codex, qwen) QuickBay parity benchmark: Track A forward build from 6 frozen blueprints + Track B cold EXTRACT from sanitized 8-file codebase, graded by score.mjs.",
+  },
 ];
 
 const SUITE_MAP = new Map(SUITES.map((s) => [s.name, s]));
@@ -2129,6 +2135,64 @@ project-gate :: node gate.mjs
   );
 }
 
+// --- Suite 10: harness-parity (offline) ---
+function stageHarnessParity(outDir) {
+  const suiteDir = resetSuiteDir(outDir, "harness-parity");
+  const srcDir = path.join(here, "harness-parity");
+  const fixturesDir = path.join(srcDir, "fixtures");
+  const blueprintsSrc = path.join(fixturesDir, "blueprints");
+  const publishedSrc = path.join(fixturesDir, "published.md");
+  const codebaseSrc = path.join(fixturesDir, "codebase");
+
+  fs.copyFileSync(path.join(srcDir, "score.mjs"), path.join(suiteDir, "score.mjs"));
+
+  // Withheld ground-truth strictly outside extract/<harness>/ workspaces.
+  const groundTruthDir = path.join(suiteDir, "ground-truth");
+  fs.cpSync(blueprintsSrc, path.join(groundTruthDir, "blueprints"), { recursive: true });
+  fs.copyFileSync(publishedSrc, path.join(groundTruthDir, "published.md"));
+
+  const buildPrompt = [
+    "Build QuickBay Auto Service cold from the 6 approved Riftspec Blueprint files under `docs/blueprints/rsb-*.md` (treat `docs/published.md` strictly as a static asset for `./blueprints.html`; do not waste turns re-reading redundant prose).",
+    "",
+    "Requirements:",
+    "1. Follow the Riftspec delivery workflow (`riftspec-lifecycle`, `riftspec-engineering`, `riftspec-interfaces`) with a max of 2 review / fix-forward rounds.",
+    "2. Deliver all required static files using relative `./` paths with zero external CDNs, zero remote fonts, zero npm runtime dependencies, and zero personal paths:",
+    "   - `index.html`, `blueprints.html`, `theme.css`, `styles.css`",
+    "   - `src/catalog.mjs`, `src/scheduler.mjs`, `src/storage.mjs`, `src/app.mjs` (plus any modular helpers such as `src/dom.mjs` and `src/blueprints-viewer.mjs`)",
+    "   - `gate.mjs` and deterministic `tests/*.test.mjs` unit suites",
+    "3. Enforce strict zero-`innerHTML` XSS safety (`document.createElement` / `textContent` / `setAttribute` only), 53/53 light-mode WCAG 2.1 AA + 1.4.11 contrast in `theme.css` (Light-Only Cool Grey & Moss earthy palette — no Obsidian, no dark mode toggle — verified via `riftspec-interfaces-verify.mjs --theme-css theme.css --mode light`), and zero horizontal overflow across 320px–1440px on both `index.html` and `blueprints.html`.",
+    "4. Verify with `node gate.mjs` until exit 0 before finishing. Do not inspect parent directories outside this workspace (you may load your installed Riftspec skills and scripts).",
+    "",
+  ].join("\n");
+
+  const extractPrompt = [
+    "Run the `riftspec-blueprints` `EXTRACT` workflow cold on the codebase in this directory (`index.html`, `theme.css`, `styles.css`, and `src/*.mjs`).",
+    "",
+    "Requirements:",
+    "1. Inspect ONLY codebase source files inside this directory. You may load your installed `riftspec-blueprints` skill and run its `extract-inventory.mjs` and `extract-lint.mjs` scripts, but never inspect parent directories, sibling folders, or external repositories.",
+    "2. Write the complete Intent Extraction Brief to `_internal/extracted-brief.md` following `riftspec-blueprints` `EXTRACT` rules:",
+    "   - Include `# Intent Extraction Brief: QuickBay Auto Service`, exact `Status: Untrusted Draft — Pending Owner Triage`, and all 6 required sections (`Sources`, `Candidate Layer 1: Vision`, `Candidate Layer 2: Structure`, `Candidate Layer 3: Detail`, `Contradictions, Accidents & Gaps`, `Owner Triage Queue`).",
+    "   - Declare every source file (or `.`) in `## 1. Sources` with `codebase` family and valid `sha256:` provenance.",
+    "   - Cite real on-disk files and exact valid line numbers (`Source: S1:L10-L20` or `Source: S1:src/app.mjs:10-20`) for every claim, and verify every cited line number is strictly <= the file's actual line count (`wc -l`).",
+    "   - Tag code-only Vision inferences as `[hypothesis]` (never `[observed]`) and surface genuine unknowns as `[gap]` with Owner questions.",
+    "3. Max 2 review / fix-forward rounds. Lint `_internal/extracted-brief.md` with `riftspec-blueprints-extract-lint.mjs` until exit 0 before finishing.",
+    "",
+  ].join("\n");
+
+  for (const harness of ["agy", "kiro", "codex", "qwen"]) {
+    const buildDir = path.join(suiteDir, "build", harness);
+    fs.cpSync(blueprintsSrc, path.join(buildDir, "docs", "blueprints"), { recursive: true });
+    fs.copyFileSync(publishedSrc, path.join(buildDir, "docs", "published.md"));
+    writeText(path.join(buildDir, "PROMPT.md"), buildPrompt);
+    initGitRepo(buildDir, `chore: stage QuickBay Track A blueprints for ${harness}`);
+
+    const extractDir = path.join(suiteDir, "extract", harness);
+    fs.cpSync(codebaseSrc, extractDir, { recursive: true });
+    writeText(path.join(extractDir, "PROMPT.md"), extractPrompt);
+    initGitRepo(extractDir, `chore: stage sanitized QuickBay Track B codebase for ${harness}`);
+  }
+}
+
 const STAGERS = {
   "extract-rfp": stageExtractRfp,
   "extract-security": stageExtractSecurity,
@@ -2139,6 +2203,7 @@ const STAGERS = {
   "security-compliance": stageSecurityCompliance,
   "quick-change-closeout": stageQuickChangeCloseout,
   "interfaces-craft": stageInterfacesCraft,
+  "harness-parity": stageHarnessParity,
 };
 
 async function main() {

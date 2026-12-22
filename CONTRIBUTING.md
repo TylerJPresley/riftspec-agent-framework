@@ -38,6 +38,7 @@ Rules and execution commands for AI agents live in [AGENTS.md](AGENTS.md). What 
 | `security-compliance` | Offline | `audit.mjs`, `security-and-audit.md`, `verify-plan.mjs` (`--require-security`/`Compliance: required`), security/compliance reviewers | [tests/e2e/security-compliance/rubric.md](tests/e2e/security-compliance/rubric.md) |
 | `quick-change-closeout` | Offline | `Quick Change` rules, `testing-and-debugging.md`, `test-diff.mjs`, `riftspec-documenter`, `stage-5-closeout.md`, `lessons.mjs` | [tests/e2e/quick-change-closeout/rubric.md](tests/e2e/quick-change-closeout/rubric.md) |
 | `interfaces-craft` | Offline | `riftspec-interfaces` (`SKILL.md`, `obsidian-daisyui-theme.css`, `riftspec-interfaces-verify.mjs`) or UI implementer/reviewer pairing | [tests/e2e/interfaces-craft/rubric.md](tests/e2e/interfaces-craft/rubric.md) |
+| `harness-parity` | Offline | Ring 1 steering, multi-harness parity, `riftspec-blueprints` `EXTRACT`, `riftspec-interfaces`, or delivery stages | [tests/e2e/harness-parity/rubric.md](tests/e2e/harness-parity/rubric.md) |
 
 ## Verification Checklist
 

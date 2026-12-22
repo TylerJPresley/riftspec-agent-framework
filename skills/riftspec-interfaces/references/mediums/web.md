@@ -21,7 +21,7 @@ Load alongside `references/core/*` whenever building browser-rendered websites, 
 - **Overlays & native primitives:** Prefer native `<dialog>` with `showModal()` (built-in focus trap, `inert` background, `Escape` close), the native HTML Popover API (`popover` / `popovertarget`) for non-modal menus and popovers, and `overscroll-behavior: contain` on scrollable drawers/sheets. On `< 640px`, prefer bottom sheets for action menus/filters over tall centered modals.
 - **Auth & passkeys:** Support paste, password managers, and WebAuthn/Passkeys (`autocomplete="username webauthn"`, `one-time-code`) natively alongside standard credentials.
 - **Hover/focus content (WCAG 1.4.13):** Tooltips/popovers must open on focus as well as hover, stay open while the pointer moves over them, and dismiss on `Escape`.
-- **Reflow & zoom:** Zero horizontal page overflow down to `320px` width (WCAG 1.4.10 — always set `min-w-0` on flex/grid children holding `<pre>` or `<table>`), clean layout at `200%` text zoom (WCAG 1.4.4 — never hardcode `html { font-size: 16px }`), and `@media (forced-colors: active)` border fallbacks for shadow-bordered surfaces.
+- **Reflow & zoom:** Zero horizontal page overflow down to `320px` width (WCAG 1.4.10 — set `min-width: 0` / `min-inline-size: 0` on **every** flex and grid ancestor down to any horizontal scroll wrapper holding `<pre>` or `<table>`, not just the outer layout column, and verify `document.documentElement.scrollWidth <= window.innerWidth` at `320px`, `768px`, `1280px`, and `1440px` in a live headless browser), clean layout at `200%` text zoom (WCAG 1.4.4 — never hardcode `html { font-size: 16px }`), and `@media (forced-colors: active)` border fallbacks for shadow-bordered surfaces.
 
 ---
 
